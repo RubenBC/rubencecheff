@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v149';
+const APP_VERSION = 'v150';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
 // se sube uno de los dos archivos y el otro no, o aún no se ha publicado)
 function versionMismatch() {
@@ -297,7 +297,7 @@ const SEASONS = {
   halloween: { label: 'Halloween', icon: '🎃', css: 'css/halloween.css', js: 'js/halloween.js', api: 'SeasonHalloween',
                desc: 'Colores naranja y negro, murciélagos, fantasmas, calaveras, gatos y rayos. Alarma con calavera terrorífica.' },
   navidad:   { label: 'Navidad', icon: '🎄', css: 'css/navidad.css', js: 'js/navidad.js', api: 'SeasonNavidad',
-               desc: 'Colores rojo, verde y dorado, luces y bolas, nieve cayendo. Alarma con el trineo de Papá Noel sobre un pueblo nevado.' },
+               desc: 'Colores rojo, verde y dorado, luces y bolas, nieve cayendo. Alarma con el trineo de Papá Noel sobre un pueblo nevado. Cada hora en punto suena un «jo jo jo» (con la app abierta).' },
   orgullo:   { label: 'Orgullo', icon: '🏳️‍🌈', css: 'css/orgullo.css', js: 'js/orgullo.js', api: 'SeasonOrgullo',
                desc: 'Colores del arcoíris, banderines, confeti, carroza con bola de discoteca, globos y bailarines, como la fiesta del Orgullo de Madrid. Alarma de fiesta.' },
   semanasanta: { label: 'Semana Santa', icon: '🕯️', css: 'css/semanasanta.css', js: 'js/semanasanta.js', api: 'SeasonSemanaSanta',
@@ -391,6 +391,9 @@ async function setSeasonMode(mode) {
     if (!handleAuthError(e)) showToast('No se pudo guardar el modo de temporada');
   }
 }
+function testHoHoHo() {
+  if (!(window.playHoHoHo && window.playHoHoHo())) showToast('Toca la pantalla una vez y vuelve a probar (el navegador bloquea el sonido)');
+}
 function renderSeasonAdmin() {
   const el = document.getElementById('seasonSection');
   if (!el) return;
@@ -399,7 +402,7 @@ function renderSeasonAdmin() {
     const s = SEASONS[mode], on = seasonMode === mode;
     return `<div class="season-row">
       <div class="season-ico" aria-hidden="true">${s.icon}</div>
-      <div class="season-txt"><div class="season-name">${s.label}</div><div class="season-desc">${s.desc}</div></div>
+      <div class="season-txt"><div class="season-name">${s.label}</div><div class="season-desc">${s.desc}${on && mode === 'navidad' ? '<div style="margin-top:8px;"><button type="button" class="btn-pill ghost" style="font-size:12px; padding:6px 12px;" onclick="testHoHoHo()">🔔 Probar el «jo jo jo»</button></div>' : ''}</div></div>
       <button type="button" class="sw${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="Modo ${s.label}" onclick="setSeasonMode('${on ? 'none' : mode}')"><span></span></button>
     </div>`;
   };

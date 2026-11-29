@@ -4,6 +4,14 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v150 — «Jo jo jo» cada hora en Navidad
+
+### Añadido
+- Con el modo Navidad activo y la app abierta, **cada hora en punto suena un «jo jo jo» de Papá Noel** con cascabeles, a modo de señal horaria. Voz sintetizada (sin archivos de audio). No suena si hay una alarma sonando ni si el navegador aún bloquea el audio (hace falta haber tocado la pantalla una vez).
+- Admin → Sistema → Modo de temporada: con Navidad activo aparece el botón «🔔 Probar el jo jo jo».
+
+---
+
 ## v149 — Sonido de los temporizadores más fiable
 
 ### Cambiado

@@ -165,11 +165,22 @@
     var h = document.createElement('div'); h.className = 'xm-hat'; h.setAttribute('aria-hidden', 'true'); h.innerHTML = HAT;
     wrap.appendChild(h);
   }
+  // Señal horaria: "jo jo jo" de Papá Noel cada hora en punto (solo mientras el modo Navidad está activo y la app abierta)
+  var hourTimer = 0, lastHourKey = '';
+  function hourKey() { var d = new Date(); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate() + '-' + d.getHours(); }
+  function hourTick() {
+    if (new Date().getMinutes() !== 0) return;
+    var k = hourKey(); if (k === lastHourKey) return;
+    lastHourKey = k;
+    if (window.playHoHoHo) window.playHoHoHo();
+  }
   function start() {
     if (running) return;
     running = true;
     window.SEASON_MELODY = 'jingle'; if (window.refreshMelodyDefault) window.refreshMelodyDefault(); // alarma por defecto: Jingle Bells
     addHat();
+    if (new Date().getMinutes() === 0) lastHourKey = hourKey(); // al abrir la app en el minuto 0 no suena de golpe
+    hourTimer = setInterval(hourTick, 10000);
     window.MODE_THEME_COLORS = COLORS;
     addRingBg();
     layer = document.createElement('div'); layer.id = 'xmLayer'; layer.setAttribute('aria-hidden', 'true');
@@ -192,6 +203,7 @@
     if (!running) return;
     running = false;
     if (window.SEASON_MELODY === 'jingle') { window.SEASON_MELODY = null; if (window.refreshMelodyDefault) window.refreshMelodyDefault(); }
+    clearInterval(hourTimer); hourTimer = 0;
     cancelAnimationFrame(raf); clearTimeout(resizeT); placeTimers.forEach(clearTimeout); placeTimers = [];
     window.removeEventListener('resize', onResize);
     if (ro) { ro.disconnect(); ro = null; }

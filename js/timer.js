@@ -91,6 +91,65 @@
     return audioCtx;
   }
 
+  /* ───────── 🎅 "Jo jo jo" de Papá Noel (señal horaria del modo Navidad) ─────────
+     Voz sintetizada, sin archivos: cascabeles + tres "jo" graves (onda de sierra con vibrato que
+     pasa por filtros de vocal "o") y un soplido de "j" al inicio de cada uno. */
+  function hoSynth(ctx, dest, t0) {
+    const sine = (f, t, dur, vol) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.02);
+    };
+    // cascabeles del trineo
+    [2093, 2637, 3136, 2349, 2794, 3520].forEach((f, k) => { sine(f, t0 + k * 0.065, 0.4, 0.07); sine(f * 1.5, t0 + k * 0.065, 0.2, 0.025); });
+    const noiseBuf = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.09), ctx.sampleRate);
+    const nd = noiseBuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length);
+    const HOS = [[128, 98], [116, 88], [104, 74]];       // tono de arranque y de caída de cada "jo"
+    const FORM = [[460, 6, 1.0], [830, 8, 0.7], [2550, 10, 0.12]]; // formantes de la "o": frecuencia, Q, ganancia
+    HOS.forEach(([fa, fb], i) => {
+      const t = t0 + 0.6 + i * 0.47, dur = 0.31;
+      // garganta: onda de sierra con caída de tono y vibrato
+      const osc = ctx.createOscillator(); osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(fa, t); osc.frequency.linearRampToValueAtTime(fb, t + dur);
+      const lfo = ctx.createOscillator(), lg = ctx.createGain();
+      lfo.frequency.value = 5.6; lg.gain.value = 2.4; lfo.connect(lg); lg.connect(osc.frequency);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(0.9, t + 0.05);
+      env.gain.setValueAtTime(0.9, t + dur * 0.55);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
+      osc.connect(env);
+      FORM.forEach(([f, q, v]) => {
+        const bp = ctx.createBiquadFilter(), g = ctx.createGain();
+        bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; g.gain.value = v * 2.2;
+        env.connect(bp); bp.connect(g); g.connect(dest);
+      });
+      // pecho: un poco de graves para que la voz no suene fina
+      const lp = ctx.createBiquadFilter(), lpg = ctx.createGain();
+      lp.type = 'lowpass'; lp.frequency.value = 260; lpg.gain.value = 0.8;
+      env.connect(lp); lp.connect(lpg); lpg.connect(dest);
+      osc.start(t); lfo.start(t); osc.stop(t + dur + 0.08); lfo.stop(t + dur + 0.08);
+      // la "j" del principio: soplido
+      const ns = ctx.createBufferSource(); ns.buffer = noiseBuf;
+      const hp = ctx.createBiquadFilter(), ng = ctx.createGain();
+      hp.type = 'bandpass'; hp.frequency.value = 1500; hp.Q.value = 0.8; ng.gain.value = 0.35;
+      ns.connect(hp); hp.connect(ng); ng.connect(dest); ns.start(t - 0.03);
+    });
+    return 0.6 + HOS.length * 0.47 + 0.1; // duración total en segundos
+  }
+  // Lo llama el modo Navidad cada hora en punto (y el botón "Probar" de Admin). No suena si hay una alarma sonando o si el navegador aún no permite audio.
+  window.playHoHoHo = function () {
+    if (anyRinging()) return false;
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state !== 'running' || !master) return false;
+    hoSynth(ctx, master, ctx.currentTime + 0.05);
+    return true;
+  };
+
   function beep(freq, t, dur, bus, list) {
     const ctx = audioCtx;
     const g = ctx.createGain();
