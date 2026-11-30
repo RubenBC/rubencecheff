@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v163';
+const APP_VERSION = 'v164';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
 // se sube uno de los dos archivos y el otro no, o aún no se ha publicado)
 function versionMismatch() {
@@ -1113,13 +1113,14 @@ function renderRecipeDetail() {
     </div>
     ${photoHtml}
     <div class="card">
+      <div class="kind-ribbon"><span class="material-symbols-outlined">restaurant</span> Plato</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
         ${tagChipsHtml(r)}
       </div>
       <h2 style="font-size:22px; margin-bottom:6px;">${escapeHtml(r.name)}</h2>
     </div>
     <div class="card">
-      <div class="section-title"><span class="material-symbols-outlined">blender</span> Producciones${linkedProds.length ? ` <span class="section-count">${linkedProds.length}</span>` : ''}</div>
+      <div class="section-title"><span class="material-symbols-outlined">blender</span> Se compone de${linkedProds.length ? ` <span class="section-count">${linkedProds.length}</span>` : ''}</div>
       ${prodsHtml}
     </div>
     <div class="card">
@@ -1649,16 +1650,26 @@ function renderProductions() {
     return;
   }
 
-  list.innerHTML = filterRow + filtered.map(p => `
-    <div class="recipe-card" onclick="showProdDetail('${p.id}')">
-      <div class="recipe-card-body">
-        <div class="recipe-card-meta">
-          ${tagChipsHtml(p) || '<span class="tag tag-sin-etiquetas">Sin etiquetas</span>'}
-        </div>
+  // Filas compactas (sin foto): raciones, ingredientes y en cuántos platos se usa
+  const usedIn = id => recipeProductions.filter(rp => rp.production_id === id).length;
+  list.innerHTML = filterRow + filtered.map(p => {
+    const n = usedIn(p.id), ni = (p.ingredients || []).length;
+    return `
+    <div class="prod-row" onclick="showProdDetail('${p.id}')">
+      <div class="prod-row-main">
         <h3>${escapeHtml(p.name)}</h3>
-        <p>${escapeHtml(p.description || '')}</p>
+        <div class="prod-row-meta">
+          <span><span class="material-symbols-outlined">scale</span>${p.servings || 1} ${(p.servings || 1) === 1 ? 'ración' : 'raciones'}</span>
+          <span><span class="material-symbols-outlined">grocery</span>${ni} ${ni === 1 ? 'ingrediente' : 'ingredientes'}</span>
+          ${n > 0
+            ? `<span><span class="material-symbols-outlined">restaurant</span>${n === 1 ? 'en 1 plato' : 'en ' + n + ' platos'}</span>`
+            : `<span class="orphan"><span class="material-symbols-outlined">link_off</span>Sin plato</span>`}
+        </div>
+        <div class="recipe-card-meta">${tagChipsHtml(p) || '<span class="tag tag-sin-etiquetas">Sin etiquetas</span>'}</div>
       </div>
-    </div>`).join('');
+      <span class="material-symbols-outlined prod-row-go">chevron_right</span>
+    </div>`;
+  }).join('');
 }
 
 // ═══════════════════════════════════════
@@ -1734,6 +1745,7 @@ function renderProdDetail(fromPage) {
       </div>
     </div>
     <div class="card">
+      <div class="kind-ribbon"><span class="material-symbols-outlined">blender</span> Producción</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
         ${tagChipsHtml(p) || '<span class="tag tag-sin-etiquetas">Sin etiquetas</span>'}
       </div>
@@ -1763,7 +1775,7 @@ function renderProdDetail(fromPage) {
       ${renderAllergenBadges(p.allergens)}
     </div>
     <div class="card">
-      <div class="section-title"><span class="material-symbols-outlined">menu_book</span> Platos que la usan</div>
+      <div class="section-title"><span class="material-symbols-outlined">restaurant</span> Se usa en</div>
       ${(() => {
         const linkedRecipeIds = recipeProductions.filter(rp => rp.production_id === p.id).map(rp => rp.recipe_id);
         const linkedRecipes = recipes.filter(r => linkedRecipeIds.includes(r.id))

@@ -4,6 +4,12 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v164
+- Plato y producción ya se distinguen a primera vista: la zona de Producciones tiene su propio color (verde azulado), con la pestaña inferior a juego.
+- Lista de producciones en filas compactas sin foto: raciones, número de ingredientes y en cuántos platos se usa (o «Sin plato»).
+- Cinta fija arriba de cada ficha («PLATO» o «PRODUCCIÓN»). En el plato, la sección se llama «Se compone de»; en la producción, «Se usa en».
+
+
 ## v163
 - **El plato ya no tiene receta propia.** En Platos se ve el plato con su foto; al entrar se ven su foto, etiquetas, la lista de producciones, una nota de emplatado que puedes escribir y los alérgenos (suma de los de todas sus producciones).
 - Cada producción mantiene sus propios ingredientes, pasos, raciones y alérgenos.
