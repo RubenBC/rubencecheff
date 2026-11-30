@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v158
+- Nombres de plato menos gruesos (peso 600) y sin espaciado extra, para leerse mejor con Montserrat.
+
+
 ## v157
 - Modo oscuro: paleta mucho más cerca del azul corporativo (azul-violeta suave de acento y fondos azul noche). Navidad oscuro: verdes pasan a azul petróleo, manteniendo dorado y rojo.
 

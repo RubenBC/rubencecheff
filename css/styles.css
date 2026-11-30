@@ -1328,3 +1328,7 @@ body.no-critters .xm-item, body.no-critters .og-item, body.no-critters .ss-item 
 .nav-btn span:last-child, .chip, .seg-btn, .timer-tab, .btn-pill, .btn-action, .btn-confirm,
 .page h2, .modal-sheet h2, .modal-sheet h3, #adminView h2, h1, h2 { font-family: var(--font-display); letter-spacing: 0.01em; }
 .brand-name, .auth-title { letter-spacing: 0.04em; }
+
+/* v158 — Nombres de plato más legibles: peso medio y sin separación extra */
+.recipe-card h3, .modal-sheet h2, .modal-sheet h3, .page h2, #adminView h2, .ficha-name, .prod-link-name { font-weight: 600; letter-spacing: 0; }
+.recipe-card h3 { line-height: 1.3; }
