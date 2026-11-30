@@ -19,8 +19,8 @@
 }
 
 body.dark {
-  --primary:           #7FC2AC;
-  --primary-container: #1E332D;
+  --primary:           #7FC2B9;
+  --primary-container: #1E3433;
   --bg:                #15181A;
   --surface:           #1C2124;
   --surface2:          #262C2F;
@@ -468,8 +468,8 @@ body.dark .tag-sin-etiquetas { border-color: var(--outline); }
 /* ═══════════════════════════════════════
    MODO OSCURO — AJUSTES
 ═══════════════════════════════════════ */
-body.dark .topbar { background: rgba(26,35,34,0.92); }
-body.dark .bottom-nav { background: rgba(26,35,34,0.94); }
+body.dark .topbar { background: rgba(26,35,36,0.92); }
+body.dark .bottom-nav { background: rgba(26,35,36,0.94); }
 body.dark .modal-sheet { background: var(--surface); }
 body.dark .toast { background: var(--surface2); color: var(--text); }
 body.dark .search-dropdown { background: var(--surface); }
@@ -1189,7 +1189,7 @@ body.dark .radio-card.error .radio-card-badge { color: #690005; }
 }
 .float-back-btn.show { opacity: 1; transform: none; pointer-events: auto; }
 .float-back-btn .material-symbols-outlined { font-size: 22px; }
-body.dark .float-back-btn { background: rgba(26,35,34,0.88); }
+body.dark .float-back-btn { background: rgba(26,35,36,0.88); }
 
 /* ═══════════════════════════════════════
    v84 — Pantalla de acceso del equipo de cocina

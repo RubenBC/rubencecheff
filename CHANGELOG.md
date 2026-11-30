@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v151
+- Modo oscuro: verdes algo más azulados (primario y contenedor), cambio suave.
+
+
 ## v150 — «Jo jo jo» cada hora en Navidad
 
 ### Añadido
