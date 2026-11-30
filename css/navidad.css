@@ -35,14 +35,15 @@ body.dark {
   --alert-light:       #4A3A12;
 }
 
-/* Barras de arriba y abajo: verde abeto con filo dorado (en claro y en oscuro) */
-.topbar, .bottom-nav,
+/* Barras de arriba y abajo: azul petróleo con filo dorado en oscuro; claras con filo dorado en claro */
 body.dark .topbar, body.dark .bottom-nav {
   --text: #FFF8E7; --text2: #CFE0D4; --surface2: #1B4F6B; --outline: #4F8AA6;
   --outline-light: #2E6A86; --primary: #FFD66B; --primary-container: #1B4F6B;
   background: rgba(10,43,64,0.97);
   color: var(--text);
 }
+.topbar, .bottom-nav { background: rgba(255,249,243,0.96); }
+body.dark .topbar, body.dark .bottom-nav { background: rgba(10,43,64,0.97); }
 .topbar { border-bottom: 3px solid #D4A93A; }
 .bottom-nav { border-top: 3px solid #D4A93A; }
 .topbar .badge, .topbar .notif-badge { background: #D62839; color: #fff; }
@@ -51,7 +52,8 @@ body.dark .topbar, body.dark .bottom-nav {
 .btn-action, .btn-pill.filled { background: linear-gradient(135deg, #D62839, #9E1424); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,214,107,0.55); }
 .seg-btn.active { color: var(--primary); }
 .chip.active { background: #1E5A8C; border-color: #D4A93A; color: #fff; }
-.float-back-btn, body.dark .float-back-btn { background: rgba(10,43,64,0.9); color: #FFD66B; }
+.float-back-btn { background: rgba(255,249,243,0.92); color: var(--primary); }
+body.dark .float-back-btn { background: rgba(10,43,64,0.9); color: #FFD66B; }
 
 /* ─── Decoración ─── */
 /* nieve: canvas entre la barra de arriba y el menú de abajo */

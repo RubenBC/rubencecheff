@@ -5,7 +5,7 @@
    Expone window.SeasonNavidad = { start, stop }. */
 (function () {
   'use strict';
-  var COLORS = { light: '#0A2B40', dark: '#0A1218' }; // barra de estado del móvil
+  var COLORS = { light: '#FFF9F3', dark: '#0A1218' }; // barra de estado del móvil
   var BULBS = ['#ff3b3b', '#ffd23f', '#38d27a', '#4aa8ff'];
   var BALLS = [['#ff5a5a', '#a50f1c'], ['#ffe08a', '#b8860b'], ['#7cc4ff', '#1f5fa8'], ['#f4f6fa', '#8d98a8']];
 

@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v161
+- Modo claro: barras de arriba y abajo claras (antes quedaban oscuras en Navidad). Se quita el azul noche de v160; en Navidad claro las barras son claras con filo dorado.
+
+
 ## v160
 - Modo claro: barras de arriba y abajo en el mismo azul noche que el oscuro.
 
