@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v152
+- Modo oscuro: verdes un paso más azulados.
+
+
 ## v151
 - Modo oscuro: verdes algo más azulados (primario y contenedor), cambio suave.
 
