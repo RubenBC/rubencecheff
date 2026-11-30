@@ -1319,3 +1319,12 @@ body.dark .update-banner { color: #002020; }
 /* v137 — muñequitos de los modos de temporada ocultos con el botón de la barra (la decoración se queda) */
 body.no-critters .hw-item, body.no-critters .hw-bolt, body.no-critters .hw-flash,
 body.no-critters .xm-item, body.no-critters .og-item, body.no-critters .ss-item { display: none !important; }
+
+
+/* v156 — Tipografía Novotel (Montserrat) en títulos, marca, chips y navegación. El texto de lectura sigue en Inter. */
+:root { --font-display: 'Montserrat', 'Inter', sans-serif; }
+.brand-name, .auth-title, .section-title, .modal-title, .confirm-title, .radio-page-title, .radio-card-name, .radio-np-name,
+.recipe-card h3, .daily-brief-section-title, .timer-title, .event-banner-name, .season-name, .ficha-name, .prod-link-name,
+.nav-btn span:last-child, .chip, .seg-btn, .timer-tab, .btn-pill, .btn-action, .btn-confirm,
+.page h2, .modal-sheet h2, .modal-sheet h3, #adminView h2, h1, h2 { font-family: var(--font-display); letter-spacing: 0.01em; }
+.brand-name, .auth-title { letter-spacing: 0.04em; }

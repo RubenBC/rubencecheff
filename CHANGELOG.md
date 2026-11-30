@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v156
+- Tipografía Montserrat (la de Novotel) en títulos, nombre de la app, chips, botones y barra inferior; el texto de lectura sigue en Inter.
+
+
 ## v155
 - Navidad: la señal horaria ya no es el «jo jo jo»; ahora una campanilla suave de tres notas.
 - Navidad: la nieve baja al 50%.
