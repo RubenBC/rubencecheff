@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v157
+- Modo oscuro: paleta mucho más cerca del azul corporativo (azul-violeta suave de acento y fondos azul noche). Navidad oscuro: verdes pasan a azul petróleo, manteniendo dorado y rojo.
+
+
 ## v156
 - Tipografía Montserrat (la de Novotel) en títulos, nombre de la app, chips, botones y barra inferior; el texto de lectura sigue en Inter.
 
