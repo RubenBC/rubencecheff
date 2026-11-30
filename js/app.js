@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v162';
+const APP_VERSION = 'v163';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
 // se sube uno de los dos archivos y el otro no, o aún no se ha publicado)
 function versionMismatch() {
@@ -1018,8 +1018,9 @@ function renderRecipes() {
           ${tagChipsHtml(r)}
         </div>
         <h3>${escapeHtml(r.name)}</h3>
-        <p>${escapeHtml(r.description)}</p>
-        ${numProds > 0 ? `<div class="recipe-card-footer"><span><span class="material-symbols-outlined">blender</span>${numProds} ${numProds === 1 ? 'producción' : 'producciones'}</span></div>` : ''}
+        ${numProds > 0
+          ? `<div class="recipe-card-footer"><span><span class="material-symbols-outlined">blender</span>${numProds} ${numProds === 1 ? 'producción' : 'producciones'}</span></div>`
+          : `<div class="recipe-card-footer no-prods"><span><span class="material-symbols-outlined">warning</span>Sin producciones</span></div>`}
       </div>
     </div>`;
   }).join('');
@@ -1081,19 +1082,7 @@ function renderRecipeDetail() {
           </div>
           <span class="material-symbols-outlined" style="color:var(--outline);" onclick="showProdDetail('${p.id}')">chevron_right</span>
         </div>`).join('')
-    : `<p style="font-size:13px; color:var(--text2); padding:8px 0;">Sin producciones vinculadas</p>`;
-
-  const ings = r.ingredients.map(ing =>
-    `<div class="ing-row">
-      <span class="ing-name">${escapeHtml(ing.name)}</span>
-      <span class="ing-amount">${formatAmount(ing.amount)} ${escapeHtml(ing.unit)}</span>
-    </div>`).join('');
-
-  const steps = r.steps.map((s, i) =>
-    `<div class="step-row">
-      <div class="step-num">${i + 1}</div>
-      <div class="step-text">${escapeHtml(s)}</div>
-    </div>`).join('');
+    : `<div class="no-prods-warning"><span class="material-symbols-outlined">warning</span><div>Este plato todavía no tiene producciones.${isAdmin ? ' Usa «Vincular» para añadir las que lo componen.' : ''}</div></div>`;
 
   const photoHtml = r.photo
     ? `<img class="detail-img" src="${escapeAttr(r.photo)}" alt="Foto del plato" data-src="${escapeAttr(r.photo)}" loading="lazy" onload="this.classList.add('loaded')" onclick="openLightbox(this.dataset.src)" style="cursor:zoom-in;">`
@@ -1128,34 +1117,27 @@ function renderRecipeDetail() {
         ${tagChipsHtml(r)}
       </div>
       <h2 style="font-size:22px; margin-bottom:6px;">${escapeHtml(r.name)}</h2>
-      <p style="font-size:14px; color:var(--text2); line-height:1.5;">${escapeHtml(r.description)}</p>
     </div>
-    ${r.ingredients.length > 0 ? `
     <div class="card">
-      <div class="section-title"><span class="material-symbols-outlined">grocery</span> Ingredientes</div>
-      ${ings}
-    </div>` : ''}
-    ${r.steps.length > 0 ? `
-    <div class="card">
-      <div class="section-title"><span class="material-symbols-outlined">format_list_numbered</span> Elaboración</div>
-      ${steps}
-    </div>` : ''}
-    ${r.plating ? `
-    <div class="card">
-      <div class="section-title"><span class="material-symbols-outlined">restaurant</span> Montaje</div>
-      <p style="font-size:14px; line-height:1.6;">${escapeHtml(r.plating)}</p>
-    </div>` : ''}
-    <div class="card">
-      <div class="section-title"><span class="material-symbols-outlined">blender</span> Producciones</div>
+      <div class="section-title"><span class="material-symbols-outlined">blender</span> Producciones${linkedProds.length ? ` <span class="section-count">${linkedProds.length}</span>` : ''}</div>
       ${prodsHtml}
+    </div>
+    <div class="card">
+      <div class="section-title"><span class="material-symbols-outlined">restaurant</span> Emplatado</div>
+      ${r.plating
+        ? `<p style="font-size:14px; line-height:1.6; white-space:pre-line;">${escapeHtml(r.plating)}</p>`
+        : `<p style="font-size:13px; color:var(--text2);">Sin nota de emplatado.${isAdmin ? ' Añádela en «Editar».' : ''}</p>`}
     </div>
     <div class="card">
       <div class="section-title"><span class="material-symbols-outlined">warning</span> Alérgenos</div>
       ${(() => {
+        // Suma de los alérgenos de todas las producciones del plato
         const prodAllergens = linkedProds.flatMap(p => p.allergens || []);
-        const recipeAllergens = r.allergens || [];
-        const all = [...new Set([...prodAllergens, ...recipeAllergens])];
-        return renderAllergenBadges(all);
+        const manual = r.allergens || [];
+        const all = [...new Set([...prodAllergens, ...manual])];
+        const extra = manual.filter(x => !prodAllergens.includes(x));
+        return renderAllergenBadges(all) + (extra.length
+          ? `<p style="font-size:12px; color:var(--text2); margin-top:8px;">Incluye ${extra.length === 1 ? 'un alérgeno marcado' : extra.length + ' alérgenos marcados'} a mano en el plato (no figura${extra.length === 1 ? '' : 'n'} en sus producciones).</p>` : '');
       })()}
     </div>
   `;
@@ -1274,27 +1256,6 @@ function renderRecipeEditor() {
       </div>
     </div>`;
 
-  const ings = r.ingredients.map((ing, i) => `
-    <div class="ing-edit-row" data-index="${i}">
-      <div class="drag-handle"><span class="material-symbols-outlined">drag_indicator</span></div>
-      <div class="ing-edit-name ce-input" contenteditable="true" data-placeholder="Ingrediente" oninput="recipeEditorData.ingredients[${i}].name=this.innerText.trim()">${escapeHtml(ing.name)}</div>
-      <div class="ing-edit-amount ce-input" contenteditable="true" inputmode="decimal" data-placeholder="0" oninput="recipeEditorData.ingredients[${i}].amount=parseFloat(this.innerText.replace(',','.'))||0">${ing.amount}</div>
-      <div class="ing-edit-unit ce-input" contenteditable="true" data-placeholder="ud" oninput="recipeEditorData.ingredients[${i}].unit=this.innerText.trim()">${escapeHtml(ing.unit)}</div>
-      <button class="btn-remove" onclick="recipeEditorData.ingredients.splice(${i},1); renderRecipeEditor();">
-        <span class="material-symbols-outlined" style="font-size:20px;">close</span>
-      </button>
-    </div>`).join('');
-
-  const stps = r.steps.map((s, i) => `
-    <div class="step-edit-row" data-index="${i}">
-      <div class="drag-handle"><span class="material-symbols-outlined">drag_indicator</span></div>
-      <div class="step-edit-num">${i + 1}</div>
-      <textarea rows="2" oninput="recipeEditorData.steps[${i}]=this.value">${escapeHtml(s)}</textarea>
-      <button class="btn-remove" onclick="recipeEditorData.steps.splice(${i},1); renderRecipeEditor();">
-        <span class="material-symbols-outlined" style="font-size:20px;">close</span>
-      </button>
-    </div>`).join('');
-
   document.getElementById('editorPage').innerHTML = `
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
       <button class="back-btn" onclick="cancelRecipeEditor()">
@@ -1314,39 +1275,15 @@ function renderRecipeEditor() {
         ${renderTagPicker(r.tags, 'toggleRecipeEditorTag')}
       </div>
       <div class="form-group">
-        <div class="form-label">Descripción</div>
-        <textarea class="form-textarea" rows="2" oninput="recipeEditorData.description=this.value">${escapeHtml(r.description)}</textarea>
-      </div>
-      <div class="form-group">
-        <div class="form-label">Descripción del montaje</div>
-        <textarea class="form-textarea" rows="3" placeholder="Cómo emplatar el plato..." oninput="recipeEditorData.plating=this.value">${escapeHtml(r.plating || '')}</textarea>
+        <div class="form-label">Nota de emplatado</div>
+        <textarea class="form-textarea" rows="5" placeholder="Cómo se monta el conjunto de producciones en el plato..." oninput="recipeEditorData.plating=this.value">${escapeHtml(r.plating || '')}</textarea>
       </div>
     </div>
     <div class="card">
-      <div class="section-title" style="margin-bottom:12px;"><span class="material-symbols-outlined">warning</span> Alérgenos</div>
+      <div class="section-title" style="margin-bottom:6px;"><span class="material-symbols-outlined">warning</span> Alérgenos marcados a mano</div>
+      <p style="font-size:12px; color:var(--text2); margin-bottom:12px; line-height:1.4;">Los alérgenos de las producciones se suman solos en el plato. Marca aquí solo los que no estén en ninguna de sus producciones.</p>
       ${renderAllergenSelector(r.allergens || [], 'toggleRecipeAllergen')}
-    </div>
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <div class="section-title" style="margin-bottom:0;"><span class="material-symbols-outlined">grocery</span> Ingredientes</div>
-        <button class="btn-pill" onclick="recipeEditorData.ingredients.push({id:Date.now().toString(),name:'',amount:0,unit:'g'}); renderRecipeEditor(); focusLast('#recipeIngList .ing-edit-name');">
-          <span class="material-symbols-outlined" style="font-size:16px;">add</span> Añadir
-        </button>
-      </div>
-      <div id="recipeIngList">${ings}</div>
-    </div>
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <div class="section-title" style="margin-bottom:0;"><span class="material-symbols-outlined">format_list_numbered</span> Elaboración</div>
-        <button class="btn-pill" onclick="recipeEditorData.steps.push(''); renderRecipeEditor(); focusLast('#recipeStepList textarea');">
-          <span class="material-symbols-outlined" style="font-size:16px;">add</span> Añadir paso
-        </button>
-      </div>
-      <div id="recipeStepList">${stps}</div>
     </div>`;
-
-  initSortable('recipeIngList', recipeEditorData.ingredients, renderRecipeEditor);
-  initSortable('recipeStepList', recipeEditorData.steps, renderRecipeEditor);
 }
 
 // ─── Fotos: reducir en el móvil antes de subir ───
@@ -1451,10 +1388,8 @@ async function handleRecipePhoto(event) {
 async function saveRecipe() {
   recipeEditorData.name = (recipeEditorData.name || '').trim();
   if (!recipeEditorData.name) { showToast('El nombre es obligatorio'); return; }
-  // Filas vacías (ingrediente sin nombre, paso sin texto) no se guardan: antes
-  // aparecían luego como huecos en la receta
-  recipeEditorData.ingredients = (recipeEditorData.ingredients || []).filter(i => (i.name || '').trim());
-  recipeEditorData.steps       = (recipeEditorData.steps || []).map(x => (x || '').trim()).filter(Boolean);
+  // Desde la v163 el plato no tiene receta propia: sus ingredientes y pasos
+  // antiguos se conservan tal cual en la base de datos (no se editan ni se borran).
   const btn = document.getElementById('saveRecipeBtn');
   const ok = await runWithLoading(btn, 'Guardando...', async () => {
     const { error } = await sb.from('recipes').upsert(recipeEditorData);
@@ -3358,7 +3293,7 @@ async function exportRecetarioPDF() {
       doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...TEAL);
       doc.text(`${kind === 'recipe' ? 'PLATO' : 'PRODUCCIÓN'}${headerSuffix ? ' · ' + String(headerSuffix).toUpperCase() : ''}`, M, y); y += 7;
       para(it.name || '(sin nombre)', 20, 'bold', TEXT, 2);
-      if (it.description) para(it.description, 10.5, 'normal', GREY, 3);
+      if (kind !== 'recipe' && it.description) para(it.description, 10.5, 'normal', GREY, 3);
 
       // Foto
       if (it.photo) {
@@ -3376,12 +3311,15 @@ async function exportRecetarioPDF() {
       // Datos
       const meta = [];
       if (kind === 'recipe' && it.servings) meta.push(`Raciones: ${it.servings}`);
-      const al = allergenNames(it.allergens);
+      const itAllergens = kind === 'recipe'
+        ? [...new Set([...recipeProductions.filter(rp => rp.recipe_id === it.id).flatMap(rp => (productions.find(p => p.id === rp.production_id) || {}).allergens || []), ...(it.allergens || [])])]
+        : it.allergens;
+      const al = allergenNames(itAllergens);
       if (meta.length) para(meta.join('   '), 10.5, 'normal', TEXT, 1);
       para(`Alérgenos: ${al.length ? al.join(', ') : 'ninguno indicado'}`, 10.5, al.length ? 'bold' : 'normal', al.length ? [150, 30, 20] : GREY, 2);
 
       // Ingredientes (nombre a la izquierda, cantidad a la derecha)
-      if ((it.ingredients || []).length) {
+      if (kind !== 'recipe' && (it.ingredients || []).length) {
         heading('Ingredientes');
         doc.setFontSize(10.5);
         it.ingredients.forEach(ing => {
@@ -3405,7 +3343,7 @@ async function exportRecetarioPDF() {
       }
 
       // Elaboración
-      if ((it.steps || []).length) {
+      if (kind !== 'recipe' && (it.steps || []).length) {
         heading('Elaboración');
         it.steps.forEach((st, i) => {
           doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...TEXT);
@@ -3418,8 +3356,8 @@ async function exportRecetarioPDF() {
         });
       }
 
-      // Montaje
-      if (kind === 'recipe' && it.plating) { heading('Montaje'); para(it.plating, 10.5, 'normal', TEXT, 1); }
+      // Emplatado
+      if (kind === 'recipe' && it.plating) { heading('Emplatado'); para(it.plating, 10.5, 'normal', TEXT, 1); }
 
       await new Promise(r => setTimeout(r, 0)); // deja respirar a la pantalla
     }

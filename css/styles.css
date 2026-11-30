@@ -1336,3 +1336,9 @@ body.no-critters .xm-item, body.no-critters .og-item, body.no-critters .ss-item 
 /* v162 — Cantidades/pesos de ingredientes (recetas y producciones): Inter, tamaño mayor y contraste alto */
 .ing-amount { font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--text); background: var(--surface2); border: 1px solid var(--outline-light); padding: 3px 12px; }
 body.dark .ing-amount { color: #fff; }
+
+/* v163 — El plato ya no lleva receta propia: foto, etiquetas, producciones, emplatado y alérgenos */
+.recipe-card-footer.no-prods span { color: var(--alert); font-weight: 600; }
+.no-prods-warning { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--alert-light); color: var(--alert); font-size: 13px; line-height: 1.45; font-weight: 600; }
+.no-prods-warning .material-symbols-outlined { font-size: 20px; flex-shrink: 0; }
+.section-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; margin-left: 6px; border-radius: 11px; background: var(--primary-container); color: var(--primary); font-size: 12px; font-weight: 800; }

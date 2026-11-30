@@ -4,6 +4,15 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v163
+- **El plato ya no tiene receta propia.** En Platos se ve el plato con su foto; al entrar se ven su foto, etiquetas, la lista de producciones, una nota de emplatado que puedes escribir y los alérgenos (suma de los de todas sus producciones).
+- Cada producción mantiene sus propios ingredientes, pasos, raciones y alérgenos.
+- Un plato sin producciones muestra un aviso («Sin producciones») en la lista y en su ficha.
+- Editor del plato: solo foto, nombre, etiquetas, nota de emplatado y alérgenos marcados a mano (los de las producciones se suman solos).
+- Datos: las recetas con ingredientes que no tenían producción (Caldo de ave, crema de verduras, Sandwich mixto y Pechuga de pollo) se han convertido en una producción con el mismo nombre y ya están enlazadas a su plato. La descripción antigua de cada plato pasó a la nota de emplatado. No se ha borrado ningún dato: los ingredientes y pasos antiguos siguen guardados.
+- El PDF del recetario sigue la misma estructura (plato: producciones, emplatado y alérgenos).
+
+
 ## v162
 - Pesos y cantidades de ingredientes (recetas y producciones): Inter, más grande y con más contraste.
 
