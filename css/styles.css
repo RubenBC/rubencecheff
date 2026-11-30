@@ -2,15 +2,15 @@
    VARIABLES
 ═══════════════════════════════════════ */
 :root {
-  --primary:           #174C43;
-  --primary-container: #DCE9E3;
-  --bg:                #F5F6F4;
+  --primary:           #2A3FA8;
+  --primary-container: #E2E7FA;
+  --bg:                #F4F6FC;
   --surface:           #ffffff;
-  --surface2:          #EDF1EF;
-  --text:              #252C2A;
-  --text2:             #5B6762;
-  --outline:           #9CA6A1;
-  --outline-light:     #D9DEE0;
+  --surface2:          #EAEEF9;
+  --text:              #1E2336;
+  --text2:             #5A6280;
+  --outline:           #9AA3BF;
+  --outline-light:     #D8DDEC;
   --danger:            #B42318;
   --danger-light:      #FBE4E1;
   --alert:             #9A5B13;

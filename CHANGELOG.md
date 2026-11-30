@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v159
+- Modo claro: paleta azul corporativo (acento azul Novotel, fondos azul muy claro), coherente con el oscuro. Navidad claro: acento azul petróleo.
+
+
 ## v158
 - Nombres de plato menos gruesos (peso 600) y sin espaciado extra, para leerse mejor con Montserrat.
 

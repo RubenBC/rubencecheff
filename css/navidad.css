@@ -5,8 +5,8 @@
    Rojo, verde y dorado; guirnalda de luces, bolas colgando y nieve.
 ═══════════════════════════════════════════════════════════════ */
 :root {
-  --primary:           #1E6B46;
-  --primary-container: #DDEFE4;
+  --primary:           #1E5A8C;
+  --primary-container: #DDEAF4;
   --bg:                #FFF9F3;
   --surface:           #ffffff;
   --surface2:          #F8ECE2;
@@ -50,7 +50,7 @@ body.dark .topbar, body.dark .bottom-nav {
 /* Botones: rojo Navidad con un toque dorado */
 .btn-action, .btn-pill.filled { background: linear-gradient(135deg, #D62839, #9E1424); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,214,107,0.55); }
 .seg-btn.active { color: var(--primary); }
-.chip.active { background: #1E6B46; border-color: #D4A93A; color: #fff; }
+.chip.active { background: #1E5A8C; border-color: #D4A93A; color: #fff; }
 .float-back-btn, body.dark .float-back-btn { background: rgba(10,43,64,0.9); color: #FFD66B; }
 
 /* ─── Decoración ─── */
