@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v153
+- Modo oscuro: primario hacia azul-verdoso suave, inspirado en el azul corporativo Novotel (sin llegar a azul).
+
+
 ## v152
 - Modo oscuro: verdes un paso más azulados.
 
