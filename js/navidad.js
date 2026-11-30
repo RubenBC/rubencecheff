@@ -39,7 +39,7 @@
              vy: rnd(14, 24) + s * 2.2, amp: rnd(6, 24), fr: rnd(0.5, 1.2), ph: rnd(0, 6.28),
              rot: rnd(0, 6.28), vr: rnd(-0.7, 0.7), a: rnd(0.7, 1) };
   }
-  function target() { return Math.max(16, Math.min(42, Math.round(W * H / 25000))); } // v144: menos nieve
+  function target() { return Math.max(8, Math.min(21, Math.round(W * H / 50000))); } // v155: 50% de nieve
   function resize() {
     if (!canvas) return;
     var w = layer.clientWidth, h = layer.clientHeight;
@@ -165,14 +165,14 @@
     var h = document.createElement('div'); h.className = 'xm-hat'; h.setAttribute('aria-hidden', 'true'); h.innerHTML = HAT;
     wrap.appendChild(h);
   }
-  // Señal horaria: "jo jo jo" de Papá Noel cada hora en punto (solo mientras el modo Navidad está activo y la app abierta)
+  // Señal horaria: campanilla cada hora en punto (solo mientras el modo Navidad está activo y la app abierta)
   var hourTimer = 0, lastHourKey = '';
   function hourKey() { var d = new Date(); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate() + '-' + d.getHours(); }
   function hourTick() {
     if (new Date().getMinutes() !== 0) return;
     var k = hourKey(); if (k === lastHourKey) return;
     lastHourKey = k;
-    if (window.playHoHoHo) window.playHoHoHo();
+    if (window.playHourChime) window.playHourChime();
   }
   function start() {
     if (running) return;

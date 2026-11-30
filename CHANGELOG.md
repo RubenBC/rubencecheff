@@ -4,6 +4,11 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v155
+- Navidad: la señal horaria ya no es el «jo jo jo»; ahora una campanilla suave de tres notas.
+- Navidad: la nieve baja al 50%.
+
+
 ## v154
 - Navidad (oscuro): verdes más azulados también en el modo Navidad, que tiene su propia paleta (antes el cambio no se veía).
 
