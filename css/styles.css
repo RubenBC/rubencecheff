@@ -1332,3 +1332,13 @@ body.no-critters .xm-item, body.no-critters .og-item, body.no-critters .ss-item 
 /* v158 — Nombres de plato más legibles: peso medio y sin separación extra */
 .recipe-card h3, .modal-sheet h2, .modal-sheet h3, .page h2, #adminView h2, .ficha-name, .prod-link-name { font-weight: 600; letter-spacing: 0; }
 .recipe-card h3 { line-height: 1.3; }
+
+/* v160 — Barras de arriba y abajo con el mismo azul noche en claro y en oscuro (como en el oscuro) */
+body:not(.dark) .topbar, body:not(.dark) .bottom-nav {
+  --text: #E9ECF5; --text2: #A9B0C8; --surface2: #222737; --outline: #5A6280;
+  --outline-light: #2E3448; --primary: #86A4F5; --primary-container: #1C2848;
+  background: rgba(22,26,40,0.97); color: var(--text);
+}
+body:not(.dark) .topbar { border-bottom-color: #2E3448; }
+body:not(.dark) .bottom-nav { border-top-color: #2E3448; }
+body:not(.dark) .float-back-btn { background: rgba(22,26,40,0.9); color: #86A4F5; }

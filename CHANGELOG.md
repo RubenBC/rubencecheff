@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v160
+- Modo claro: barras de arriba y abajo en el mismo azul noche que el oscuro.
+
+
 ## v159
 - Modo claro: paleta azul corporativo (acento azul Novotel, fondos azul muy claro), coherente con el oscuro. Navidad claro: acento azul petróleo.
 
