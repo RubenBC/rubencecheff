@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v154
+- Navidad (oscuro): verdes más azulados también en el modo Navidad, que tiene su propia paleta (antes el cambio no se veía).
+
+
 ## v153
 - Modo oscuro: primario hacia azul-verdoso suave, inspirado en el azul corporativo Novotel (sin llegar a azul).
 
