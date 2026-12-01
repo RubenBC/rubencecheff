@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v166';
+const APP_VERSION = 'v167';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
 // se sube uno de los dos archivos y el otro no, o aún no se ha publicado)
 function versionMismatch() {
@@ -4947,7 +4947,7 @@ function updateThemeIcon(isDark) {
   if (btn) btn.querySelector('.material-symbols-outlined').textContent = isDark ? 'light_mode' : 'dark_mode';
   // v111 — la barra de estado del móvil acompaña al tema (antes se quedaba verde oscuro en modo claro y oscuro)
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) { const tc = { light: '#2A3FA8', dark: '#12151F' }; meta.setAttribute('content', isDark ? tc.dark : tc.light); }
+  if (meta) { const tc = { light: '#FFFFFF', dark: '#161A28' }; meta.setAttribute('content', isDark ? tc.dark : tc.light); }
 }
 
 function initTheme() {

@@ -4,6 +4,11 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v167
+- Revisión general tras los últimos cambios: sin errores en platos, producciones, utilidades, timer, radio, admin ni PDF.
+- La barra de estado del móvil ahora va a juego con la barra de arriba (blanca en modo claro, azul noche en oscuro); antes en modo claro salía azul oscuro.
+- Datos: quitada una línea de ingrediente vacía en Salsa kalamara y un espacio sobrante en el nombre de Burger Angus.
+
 ## v166
 - Eliminados los modos de temporada (Navidad, Halloween, Orgullo, Semana Santa): ya no hay ajuste en Admin ni colores/decoración/alarmas de temporada. Se acabó también la señal horaria de campanilla.
 - La nieve se queda como decoración fija (js/nieve.js), igual que estaba. Se quita a mano cuando toque.
