@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v166
+- Eliminados los modos de temporada (Navidad, Halloween, Orgullo, Semana Santa): ya no hay ajuste en Admin ni colores/decoración/alarmas de temporada. Se acabó también la señal horaria de campanilla.
+- La nieve se queda como decoración fija (js/nieve.js), igual que estaba. Se quita a mano cuando toque.
+
 ## v165
 - Producciones en pantallas anchas: la lista pasa a una rejilla de filas del mismo ancho en vez de tarjetas sueltas pegadas a la izquierda.
 

@@ -1304,27 +1304,17 @@ body.dark .update-banner { color: #002020; }
 .cl-body code { background: var(--surface2); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
 
 
-/* v132 — Modo de temporada (Admin → Sistema): fila con icono, texto e interruptor */
-.season-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--outline-light); margin-top: 10px; }
-.season-row:first-of-type { margin-top: 12px; }
-.season-ico { font-size: 28px; line-height: 1; flex-shrink: 0; width: 36px; text-align: center; }
-.season-txt { flex: 1; min-width: 0; }
-.season-name { font-weight: 800; font-size: 15px; }
-.season-desc { font-size: 12.5px; color: var(--text2); margin-top: 2px; line-height: 1.35; }
+/* Interruptor */
 .sw { position: relative; flex-shrink: 0; width: 52px; height: 32px; border-radius: 16px; border: 2px solid var(--outline); background: var(--surface2); cursor: pointer; padding: 0; transition: background .15s, border-color .15s; }
 .sw span { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--outline); transition: transform .15s, background .15s; }
 .sw.on { background: var(--primary); border-color: var(--primary); }
 .sw.on span { transform: translateX(20px); background: #fff; }
 
-/* v137 — muñequitos de los modos de temporada ocultos con el botón de la barra (la decoración se queda) */
-body.no-critters .hw-item, body.no-critters .hw-bolt, body.no-critters .hw-flash,
-body.no-critters .xm-item, body.no-critters .og-item, body.no-critters .ss-item { display: none !important; }
-
 
 /* v156 — Tipografía Novotel (Montserrat) en títulos, marca, chips y navegación. El texto de lectura sigue en Inter. */
 :root { --font-display: 'Montserrat', 'Inter', sans-serif; }
 .brand-name, .auth-title, .section-title, .modal-title, .confirm-title, .radio-page-title, .radio-card-name, .radio-np-name,
-.recipe-card h3, .daily-brief-section-title, .timer-title, .event-banner-name, .season-name, .ficha-name, .prod-link-name,
+.recipe-card h3, .daily-brief-section-title, .timer-title, .event-banner-name, .ficha-name, .prod-link-name,
 .nav-btn span:last-child, .chip, .seg-btn, .timer-tab, .btn-pill, .btn-action, .btn-confirm,
 .page h2, .modal-sheet h2, .modal-sheet h3, #adminView h2, h1, h2 { font-family: var(--font-display); letter-spacing: 0.01em; }
 .brand-name, .auth-title { letter-spacing: 0.04em; }
@@ -1373,3 +1363,7 @@ body.dark { --prod: #5FD0C0; --prod-container: #12332F; }
   #productionList .chips-row, #productionList .empty-state { grid-column: 1 / -1; width: 100%; }
   #productionList .prod-row { margin: 0; width: auto; }
 }
+
+/* v166 — Nieve fija (js/nieve.js) */
+#nieveLayer { position: fixed; left: 0; right: 0; top: var(--nv-top, 70px); bottom: var(--nv-bottom, 64px); overflow: hidden; pointer-events: none; z-index: 90; }
+#nieveLayer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

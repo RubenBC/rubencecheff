@@ -91,32 +91,6 @@
     return audioCtx;
   }
 
-  /* ───────── 🔔 Señal horaria (modo Navidad) ─────────
-     Tres notas de campanilla suaves (do-mi-sol agudos) con un brillo metálico y cola larga. Sin archivos. */
-  function chimeSynth(ctx, dest, t0) {
-    const bell = (f, t, vol) => {
-      [[1, 1, 1.6], [2.76, 0.28, 0.9], [5.4, 0.08, 0.45]].forEach(([m, v, d]) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine'; o.frequency.value = f * m;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(vol * v, t + 0.006);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-        o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.03);
-      });
-    };
-    [1046.5, 1318.5, 1568].forEach((f, i) => bell(f, t0 + i * 0.22, 0.32));
-    bell(2093, t0 + 0.8, 0.22);
-    return 2.6;
-  }
-  // Lo llama el modo Navidad cada hora en punto (y el botón "Probar" de Admin). No suena si hay una alarma sonando o si el navegador aún no permite audio.
-  window.playHourChime = function () {
-    if (anyRinging()) return false;
-    const ctx = ensureAudio();
-    if (!ctx || ctx.state !== 'running' || !master) return false;
-    chimeSynth(ctx, master, ctx.currentTime + 0.05);
-    return true;
-  };
-
   function beep(freq, t, dur, bus, list) {
     const ctx = audioCtx;
     const g = ctx.createGain();
@@ -182,8 +156,7 @@
   // fallar, mientras que las de serie están siempre listas al instante.
   let customMelodyIds = new Set();
   let defaultMelodyId = '1';
-  // Con un modo de temporada que traiga melodía propia (Navidad → Jingle Bells), esa es la predeterminada de los timers nuevos.
-  const effDefault = () => (window.SEASON_MELODY && TONES[window.SEASON_MELODY]) ? window.SEASON_MELODY : defaultMelodyId;
+  const effDefault = () => defaultMelodyId;
   let _lastCustom = [], _lastDefId = '1';
   // El desplegable arranca ya con las 3 de serie (sin esperar a app.js), para que nunca se
   // quede vacío aunque la llamada de más abajo llegue antes de que este archivo esté listo.
@@ -207,8 +180,6 @@
       _melodyOptionsReady = true;
     }
   };
-  // Al activar/quitar un modo con melodía propia: vuelve a marcar la predeterminada en el desplegable.
-  window.refreshMelodyDefault = function () { _melodyOptionsReady = false; window.setMelodyOptions(_lastCustom, _lastDefId); };
   // La melodía subida por el admin (a diferencia de las de serie) llega en un
   // segundo paso, cuando termina de descargarse: aquí se le añaden sus notas.
   window.setMelodyTone = function (id, notes) {
