@@ -1367,3 +1367,7 @@ body.dark { --prod: #5FD0C0; --prod-container: #12332F; }
 /* v166 — Nieve fija (js/nieve.js) */
 #nieveLayer { position: fixed; left: 0; right: 0; top: var(--nv-top, 70px); bottom: var(--nv-bottom, 64px); overflow: hidden; pointer-events: none; z-index: 90; }
 #nieveLayer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* v168 — firma discreta al pie de cada pantalla y en el acceso */
+.app-credit { text-align: center; font-size: 11px; color: var(--text2); opacity: .6; margin: 28px 0 8px; letter-spacing: .2px; }
+.auth-card .app-credit { margin: 18px 0 0; }

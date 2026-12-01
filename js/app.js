@@ -10,7 +10,9 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v167';
+const APP_VERSION = 'v168';
+// v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
+const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
 // se sube uno de los dos archivos y el otro no, o aún no se ha publicado)
 function versionMismatch() {
@@ -874,7 +876,7 @@ function renderRecipes() {
     <div class="recipe-card" onclick="showRecipeDetail('${r.id}')">
       ${r.photo
         ? `<img class="recipe-card-img" src="${escapeAttr(r.photo_thumb || r.photo)}" alt="${escapeAttr(r.name)}" loading="lazy" decoding="async" onload="this.classList.add('loaded')">`
-        : `<div class="recipe-card-img-placeholder"><span class="material-symbols-outlined">restaurant</span></div>`}
+        : `<img class="recipe-card-img no-photo" src="${NO_PHOTO_IMG}" alt="Foto próximamente" loading="lazy" decoding="async" onload="this.classList.add('loaded')">`}
       <div class="recipe-card-body">
         <div class="recipe-card-meta">
           ${tagChipsHtml(r)}
@@ -948,7 +950,7 @@ function renderRecipeDetail() {
 
   const photoHtml = r.photo
     ? `<img class="detail-img" src="${escapeAttr(r.photo)}" alt="Foto del plato" data-src="${escapeAttr(r.photo)}" loading="lazy" onload="this.classList.add('loaded')" onclick="openLightbox(this.dataset.src)" style="cursor:zoom-in;">`
-    : ''; // sin foto: sin hueco vacío, el contenido sube
+    : `<img class="detail-img no-photo" src="${NO_PHOTO_IMG}" alt="Foto próximamente" onload="this.classList.add('loaded')" style="cursor:default;">`; // v168: imagen genérica hasta que se suba la foto
 
   const adminBtns = isAdmin ? `
     <button class="btn-pill" onclick="openEditRecipe()">

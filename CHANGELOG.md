@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v168
+- Los platos sin foto muestran una imagen genérica ("imagen disponible próximamente") en la lista y en la ficha, hasta que se suba la suya.
+- Firma discreta "App creada por Rubén Bejarano" al pie de las pantallas y en la de acceso.
+
 ## v167
 - Revisión general tras los últimos cambios: sin errores en platos, producciones, utilidades, timer, radio, admin ni PDF.
 - La barra de estado del móvil ahora va a juego con la barra de arriba (blanca en modo claro, azul noche en oscuro); antes en modo claro salía azul oscuro.
