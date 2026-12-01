@@ -1366,3 +1366,10 @@ body.dark { --prod: #5FD0C0; --prod-container: #12332F; }
 .prod-row-meta .orphan { color: var(--alert); font-weight: 600; }
 .prod-row .recipe-card-meta { margin-bottom: 0; }
 .prod-row-go { color: var(--outline); flex-shrink: 0; }
+
+/* v165 — Lista de producciones en pantallas anchas: rejilla de filas del mismo ancho */
+@media (min-width: 900px) {
+  #productionList { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; align-items: stretch; }
+  #productionList .chips-row, #productionList .empty-state { grid-column: 1 / -1; width: 100%; }
+  #productionList .prod-row { margin: 0; width: auto; }
+}

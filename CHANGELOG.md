@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v165
+- Producciones en pantallas anchas: la lista pasa a una rejilla de filas del mismo ancho en vez de tarjetas sueltas pegadas a la izquierda.
+
 ## v164
 - Plato y producción ya se distinguen a primera vista: la zona de Producciones tiene su propio color (verde azulado), con la pestaña inferior a juego.
 - Lista de producciones en filas compactas sin foto: raciones, número de ingredientes y en cuántos platos se usa (o «Sin plato»).
