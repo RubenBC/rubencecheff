@@ -1383,4 +1383,4 @@ body.dark {
   --stripe-veget: #8FD98A; --stripe-vegano: #36C27A; --stripe-postres: #FF7DB8;
 }
 .recipe-card[data-diet] { position: relative; overflow: hidden; }
-.recipe-card[data-diet]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--diet-stripe); z-index: 2; pointer-events: none; }
+.recipe-card[data-diet]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--diet-stripe); z-index: 2; pointer-events: none; }

@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v173
+- Franja de color de los platos a la mitad de ancho (3 px).
+
 ## v172
 - Fuera el tinte de fondo. Prueba nueva: franja de color a la izquierda de cada plato según su etiqueta (con varias etiquetas, la franja se parte en tramos).
 
