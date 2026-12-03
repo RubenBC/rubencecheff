@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v174
+- Casilla "Sin producciones" en el editor del plato: si se marca, el plato deja de mostrar el aviso naranja (en la lista y en la ficha pone "Este plato no lleva producciones"). Nueva columna recipes.no_productions.
+
 ## v173
 - Franja de color de los platos a la mitad de ancho (3 px).
 

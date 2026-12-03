@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v173';
+const APP_VERSION = 'v174';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -874,6 +874,7 @@ function renderRecipes() {
         <h3>${escapeHtml(r.name)}</h3>
         ${numProds > 0
           ? `<div class="recipe-card-footer"><span><span class="material-symbols-outlined">blender</span>${numProds} ${numProds === 1 ? 'producción' : 'producciones'}</span></div>`
+          : r.no_productions ? '' // v174: marcado "sin producciones": sin aviso
           : `<div class="recipe-card-footer no-prods"><span><span class="material-symbols-outlined">warning</span>Sin producciones</span></div>`}
       </div>
     </div>`;
@@ -936,6 +937,8 @@ function renderRecipeDetail() {
           </div>
           <span class="material-symbols-outlined" style="color:var(--outline);" onclick="showProdDetail('${p.id}')">chevron_right</span>
         </div>`).join('')
+    : r.no_productions
+    ? `<p style="font-size:13px; color:var(--text2); margin:0;">Este plato no lleva producciones.</p>`
     : `<div class="no-prods-warning"><span class="material-symbols-outlined">warning</span><div>Este plato todavía no tiene producciones.${isAdmin ? ' Usa «Vincular» para añadir las que lo componen.' : ''}</div></div>`;
 
   const photoHtml = r.photo
@@ -1073,7 +1076,7 @@ function backTo(page) {
 // ═══════════════════════════════════════
 function openAddRecipe() {
   recipeEditorMode = 'add';
-  recipeEditorData = { id: Date.now().toString(), name: '', servings: 4, description: '', photo: '', plating: '', tags: [], ingredients: [], steps: [] };
+  recipeEditorData = { id: Date.now().toString(), name: '', servings: 4, description: '', photo: '', plating: '', tags: [], ingredients: [], steps: [], no_productions: false };
   recipeEditorBaseline = JSON.stringify(recipeEditorData);
   renderRecipeEditor();
   enterEditor('editorPage');
@@ -1139,6 +1142,10 @@ function renderRecipeEditor() {
         <div class="form-label">Etiquetas</div>
         ${renderTagPicker(r.tags, 'toggleRecipeEditorTag')}
       </div>
+      <label class="form-group" style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+        <input type="checkbox" ${r.no_productions ? 'checked' : ''} onchange="recipeEditorData.no_productions=this.checked" style="width:20px; height:20px; accent-color:var(--primary);">
+        <span><b>Sin producciones</b><br><span style="font-size:12px; color:var(--text2);">Márcalo si este plato no lleva producciones (no saldrá el aviso).</span></span>
+      </label>
       <div class="form-group">
         <div class="form-label">Nota de emplatado</div>
         <textarea class="form-textarea" rows="5" placeholder="Cómo se monta el conjunto de producciones en el plato..." oninput="recipeEditorData.plating=this.value">${escapeHtml(r.plating || '')}</textarea>
