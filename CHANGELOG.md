@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v171
+- Prueba: las tarjetas de los platos llevan un tinte suave según su etiqueta (Carnes rojo, Aves amarillo, Pescados azul, Vegetariano/Vegano verde, Postres rosa). Con dos etiquetas, degradado entre ambos colores.
+
 ## v170
 - Filtro de etiquetas: "Vegetariano" muestra también los platos y producciones con la etiqueta "Vegano" (los veganos ya no llevan las dos).
 

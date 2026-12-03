@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v170';
+const APP_VERSION = 'v171';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -863,7 +863,7 @@ function renderRecipes() {
   list.innerHTML = filterRow + filtered.map(r => {
     const numProds = recipeProductions.filter(rp => rp.recipe_id === r.id && productions.some(p => p.id === rp.production_id)).length;
     return `
-    <div class="recipe-card" onclick="showRecipeDetail('${r.id}')">
+    <div class="recipe-card"${dietTintAttr(r)} onclick="showRecipeDetail('${r.id}')">
       ${r.photo
         ? `<img class="recipe-card-img" src="${escapeAttr(r.photo_thumb || r.photo)}" alt="${escapeAttr(r.name)}" loading="lazy" decoding="async" onload="this.classList.add('loaded')">`
         : `<img class="recipe-card-img no-photo" src="${NO_PHOTO_IMG}" alt="Foto próximamente" loading="lazy" decoding="async" onload="this.classList.add('loaded')">`}
@@ -1710,6 +1710,18 @@ function itemHasTag(item, tagId) {
     return !!(vegano && own.includes(vegano.id));
   }
   return false;
+}
+
+// v171 — PRUEBA: tinte suave del fondo de cada plato según su etiqueta de dieta.
+// Para quitarlo: borrar esta función, su llamada en renderRecipes y el bloque v171 de styles.css.
+const DIET_TINTS = { carnes: 'carnes', aves: 'aves', pescados: 'pescados', vegetariano: 'veget', vegano: 'vegano', postres: 'postres' };
+function dietTintAttr(r) {
+  const keys = (r.tags || []).map(id => tags.find(t => t.id === id)).filter(Boolean)
+    .map(t => DIET_TINTS[normalizeText(t.name)]).filter(Boolean);
+  if (!keys.length) return '';
+  const cols = keys.map(k => `var(--tint-${k})`);
+  const bg = cols.length === 1 ? cols[0] : `linear-gradient(135deg, ${cols.join(', ')})`;
+  return ` data-tint="1" style="--card-tint:${bg}"`;
 }
 
 // Fila de chips para filtrar una lista (Platos o Producción) por una sola

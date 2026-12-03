@@ -1371,3 +1371,23 @@ body.dark { --prod: #5FD0C0; --prod-container: #12332F; }
 /* v168 — firma discreta al pie de cada pantalla y en el acceso */
 .app-credit { text-align: center; font-size: 11px; color: var(--text2); opacity: .6; margin: 28px 0 8px; letter-spacing: .2px; }
 .auth-card .app-credit { margin: 18px 0 0; }
+
+/* v171 — PRUEBA: tinte del fondo de los platos según su etiqueta (Carnes, Aves, Pescados,
+   Vegetariano, Vegano, Postres). Para quitarlo: borrar este bloque y dietTintAttr en app.js. */
+:root {
+  --tint-carnes:   color-mix(in srgb, #E5484D 9%,  var(--surface));
+  --tint-aves:     color-mix(in srgb, #F2B500 12%, var(--surface));
+  --tint-pescados: color-mix(in srgb, #2F7DE1 9%,  var(--surface));
+  --tint-veget:    color-mix(in srgb, #5FB85F 10%, var(--surface));
+  --tint-vegano:   color-mix(in srgb, #1E9E5A 11%, var(--surface));
+  --tint-postres:  color-mix(in srgb, #E0609E 9%,  var(--surface));
+}
+body.dark {
+  --tint-carnes:   color-mix(in srgb, #FF6B6B 13%, var(--surface));
+  --tint-aves:     color-mix(in srgb, #FFC93C 12%, var(--surface));
+  --tint-pescados: color-mix(in srgb, #5AA2FF 14%, var(--surface));
+  --tint-veget:    color-mix(in srgb, #7BD17B 12%, var(--surface));
+  --tint-vegano:   color-mix(in srgb, #36C27A 13%, var(--surface));
+  --tint-postres:  color-mix(in srgb, #FF7DB8 13%, var(--surface));
+}
+.recipe-card[data-tint] { background: var(--card-tint); }
