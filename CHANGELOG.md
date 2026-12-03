@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v175
+- Pantallas grandes: la lista de platos y producciones y la cabecera ocupan todo el ancho del monitor, sin franjas vacías a los lados.
+
 ## v174
 - Casilla "Sin producciones" en el editor del plato: si se marca, el plato deja de mostrar el aviso naranja (en la lista y en la ficha pone "Este plato no lleva producciones"). Nueva columna recipes.no_productions.
 

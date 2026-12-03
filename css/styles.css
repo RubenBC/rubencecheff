@@ -1384,3 +1384,10 @@ body.dark {
 }
 .recipe-card[data-diet] { position: relative; overflow: hidden; }
 .recipe-card[data-diet]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--diet-stripe); z-index: 2; pointer-events: none; }
+
+/* v175 — Monitor de cocina: las listas ocupan todo el ancho de la pantalla (antes tope de 1400 px,
+   que dejaba franjas vacías a los lados en monitores grandes). Fichas y editores siguen centrados. */
+@media (min-width: 900px) {
+  .main { max-width: none; padding: 16px 32px; }
+  .topbar-row, #searchSection { max-width: none; }
+}
