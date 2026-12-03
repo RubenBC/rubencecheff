@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v169
+- Navegación: la flecha "Volver" de un plato o una producción lleva a la pantalla anterior (igual que el atrás del móvil).
+- Los iconos de abajo "Platos" y "Producción" llevan siempre a su pantalla principal, aunque haya un plato o una producción abiertos.
+
 ## v168
 - Los platos sin foto muestran una imagen genérica ("imagen disponible próximamente") en la lista y en la ficha, hasta que se suba la suya.
 - Firma discreta "App creada por Rubén Bejarano" al pie de las pantallas y en la de acceso.

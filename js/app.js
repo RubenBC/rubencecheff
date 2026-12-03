@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v168';
+const APP_VERSION = 'v169';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -612,28 +612,18 @@ function showPage(page, btn, skipPush) {
   if (typeof radioPreviewStop === 'function') radioPreviewStop(); // no dejar sonando una prueba de emisora al salir de Admin
   if (typeof midiStopPreview === 'function') midiStopPreview();   // ni la de la melodía
   if (typeof timerCloseForNav === 'function') timerCloseForNav(); // el panel del timer se cierra al cambiar de pestaña
-  // Si había un plato o una producción abiertos cuando se salió hacia otra pestaña
-  // (p. ej. Radio), tocar de nuevo su pestaña vuelve a ese mismo detalle, no a la lista.
-  // (skipPush=true es un "atrás" del navegador aterrizando en una pestaña concreta:
-  // ahí se respeta tal cual lo que marca ese punto del historial, sin este atajo.)
+  // v169 — Los iconos de abajo llevan SIEMPRE a la pantalla principal de su pestaña
+  // (Platos → lista de platos, Producción → lista de producciones), aunque hubiera un
+  // detalle abierto. Para volver a lo anterior está la flecha "Volver".
+  // (skipPush=true es un "atrás" aterrizando en una pestaña: se respeta tal cual.)
+  const inDetail = ['detailPage', 'productionDetailPage'].some(id => document.getElementById(id)?.classList.contains('active'));
   if (!skipPush) {
-    if (page === 'recipes' && recipesSubView && recipes.some(r => r.id === recipesSubView.id)) {
-      showRecipeDetail(recipesSubView.id); // ya marca "Platos" en el menú por su cuenta
-      return;
-    }
-    if (page === 'productions' && productionsSubView && productions.some(p => p.id === productionsSubView.id)) {
-      const id = productionsSubView.id;
-      currentPage = 'productions'; // para que "Volver" en ese detalle apunte a Producción, no a la pestaña de la que se viene
-      showProdDetail(id); // ya marca "Producción" en el menú por su cuenta
-      return;
-    }
-    // La referencia ya no existe (se borró mientras tanto): se olvida y sigue a la lista normal.
     if (page === 'recipes') recipesSubView = null;
     if (page === 'productions') productionsSubView = null;
   }
   exitInnerView();
   hideSearchDropdown();
-  const switchingPage = page !== currentPage;
+  const switchingPage = page !== currentPage || inDetail;
   if (switchingPage) {
     savedScroll[currentPage] = window.scrollY;
     if (!skipPush) history.pushState({ view: 'tab', page }, '');
@@ -965,7 +955,7 @@ function renderRecipeDetail() {
 
   document.getElementById('detailPage').innerHTML = `
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:8px;">
-      <button class="back-btn" onclick="backTo('recipes')">
+      <button class="back-btn" onclick="detailBack('recipeDetail', currentRecipeId, () => backTo('recipes'))">
         <span class="material-symbols-outlined">arrow_back</span> Volver
       </button>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -1044,6 +1034,16 @@ function restoreProdDetail(id, fromPage, fromRecipe) {
   document.getElementById('adminAddRecipeRow').style.display = 'none';
   setActiveNavBtn('productions');
   renderProdDetail(fromPage);
+}
+
+// v169 — Flecha "Volver" de un plato o una producción: vuelve a la pantalla que había
+// justo antes (otra producción, el plato, la lista, la búsqueda u otra pestaña), igual
+// que el "atrás" del móvil. Si no hay historial propio (p. ej. tras recargar), usa la
+// vuelta de siempre.
+function detailBack(view, id, fallback) {
+  const st = history.state;
+  if (st && st.view === view && String(st.id) === String(id) && history.length > 1) { history.back(); return; }
+  fallback();
 }
 
 function backTo(page) {
@@ -1598,7 +1598,7 @@ function renderProdDetail(fromPage) {
 
   document.getElementById('productionDetailPage').innerHTML = `
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:8px;">
-      <button class="back-btn" onclick="${prodFromRecipeId && backPage === 'recipes' ? 'backToRecipeFromProd()' : `backTo('${backPage}')`}">
+      <button class="back-btn" onclick="detailBack('prodDetail', currentProdId, () => { ${prodFromRecipeId && backPage === 'recipes' ? 'backToRecipeFromProd()' : `backTo('${backPage}')`} })">
         <span class="material-symbols-outlined">arrow_back</span> Volver
       </button>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
