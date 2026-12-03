@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v172
+- Fuera el tinte de fondo. Prueba nueva: franja de color a la izquierda de cada plato según su etiqueta (con varias etiquetas, la franja se parte en tramos).
+
 ## v171
 - Prueba: las tarjetas de los platos llevan un tinte suave según su etiqueta (Carnes rojo, Aves amarillo, Pescados azul, Vegetariano/Vegano verde, Postres rosa). Con dos etiquetas, degradado entre ambos colores.
 
