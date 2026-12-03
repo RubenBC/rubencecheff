@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v169';
+const APP_VERSION = 'v170';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -845,7 +845,7 @@ function renderRecipes() {
   const q = normalizeText(raw); // sin tildes: "cesar" encuentra "César"
   const filtered = recipes.filter(r =>
     (!q || normalizeText(r.name).includes(q) || (r.tags || []).some(id => normalizeText(tags.find(t => t.id === id)?.name || '').includes(q))) &&
-    (!tagFilter.recipes || (r.tags || []).includes(tagFilter.recipes))
+    (!tagFilter.recipes || itemHasTag(r, tagFilter.recipes))
   ).sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true }));
 
   const list = document.getElementById('recipeList');
@@ -1499,7 +1499,7 @@ function renderProductions() {
   const q = normalizeText(raw);
   const filtered = productions.filter(p =>
     (!q || normalizeText(p.name).includes(q) || (p.tags || []).some(id => normalizeText(tags.find(t => t.id === id)?.name || '').includes(q))) &&
-    (!tagFilter.productions || (p.tags || []).includes(tagFilter.productions))
+    (!tagFilter.productions || itemHasTag(p, tagFilter.productions))
   ).sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true }));
 
   const list = document.getElementById('productionList');
@@ -1697,6 +1697,19 @@ function openEditProduction() {
   prodEditorBaseline = JSON.stringify(prodEditorData);
   renderProdEditor();
   enterEditor('productionEditorPage');
+}
+
+// v170 — ¿El plato/producción entra en el filtro de esa etiqueta? Lo vegano es también
+// vegetariano: el filtro "Vegetariano" incluye lo que solo lleva la etiqueta "Vegano".
+function itemHasTag(item, tagId) {
+  const own = item.tags || [];
+  if (own.includes(tagId)) return true;
+  const t = tags.find(x => x.id === tagId);
+  if (t && normalizeText(t.name) === 'vegetariano') {
+    const vegano = tags.find(x => normalizeText(x.name) === 'vegano');
+    return !!(vegano && own.includes(vegano.id));
+  }
+  return false;
 }
 
 // Fila de chips para filtrar una lista (Platos o Producción) por una sola

@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v170
+- Filtro de etiquetas: "Vegetariano" muestra también los platos y producciones con la etiqueta "Vegano" (los veganos ya no llevan las dos).
+
 ## v169
 - Navegación: la flecha "Volver" de un plato o una producción lleva a la pantalla anterior (igual que el atrás del móvil).
 - Los iconos de abajo "Platos" y "Producción" llevan siempre a su pantalla principal, aunque haya un plato o una producción abiertos.
