@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v176
+- Quitada la nieve (ya pasó la Navidad... o no hace falta). La app queda sin ningún efecto de temporada.
+
 ## v175
 - Pantallas grandes: la lista de platos y producciones y la cabecera ocupan todo el ancho del monitor, sin franjas vacías a los lados.
 
