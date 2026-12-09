@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v178
+- El lazo negro de "Fuera de carta" es más grande.
+
 ## v177
 - Nueva etiqueta **Fuera de carta** con un **lazo negro** sobre la foto del plato. Marcados 8 platos que salen de la carta (caldo de ave, carrilleras de cerdo, gazpachos, kafta, merluza con bimi, pollo tajine, salmorejo y tarta va cade). No se ha borrado ninguno.
 
