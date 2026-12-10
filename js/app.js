@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v178';
+const APP_VERSION = 'v179';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -865,6 +865,7 @@ function renderRecipes() {
     return `
     <div class="recipe-card"${dietStripeAttr(r)} onclick="showRecipeDetail('${r.id}')">
       ${(r.tags || []).includes(TAG_FUERA_CARTA) ? '<span class="lazo-negro" title="Fuera de carta"><svg viewBox="0 0 24 24" width="27" height="27" fill="#fff" aria-hidden="true"><path d="M12 2c-2.8 0-5 2.1-5 4.8 0 2 1.1 3.5 2.6 5.2L6.4 20.2c-.2.6.5 1.1 1 .7L12 18l4.6 2.9c.5.4 1.2-.1 1-.7l-3.2-8.2c1.5-1.7 2.6-3.2 2.6-5.2C17 4.1 14.8 2 12 2zm0 2c1.6 0 3 1.1 3 2.8 0 1.2-.8 2.3-2 3.7l-1 1.2-1-1.2C9.8 9.100 9 8 9 6.800 9 5.100 10.400 4 12 4z"/></svg></span>' : ''}
+      ${(r.tags || []).includes(TAG_NUEVO_CARTA) ? '<span class="estrella-nueva" title="Nuevo en carta"><svg viewBox="0 0 24 24" width="27" height="27" fill="#fff" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.200 5.900 20.600l1.400-6.800L2.200 9.100l6.900-.8z"/></svg></span>' : ''}
       ${r.photo
         ? `<img class="recipe-card-img" src="${escapeAttr(r.photo_thumb || r.photo)}" alt="${escapeAttr(r.name)}" loading="lazy" decoding="async" onload="this.classList.add('loaded')">`
         : `<img class="recipe-card-img no-photo" src="${NO_PHOTO_IMG}" alt="Foto próximamente" loading="lazy" decoding="async" onload="this.classList.add('loaded')">`}
@@ -1725,6 +1726,7 @@ function itemHasTag(item, tagId) {
 // su llamada en renderRecipes y el bloque v172 de styles.css.
 // v177 — Lazo negro en los platos de la etiqueta "Fuera de carta" (se quitan de la carta pero se conservan).
 const TAG_FUERA_CARTA = 'tag-fuera-carta';
+const TAG_NUEVO_CARTA = 'tag-nuevo-carta'; // v179 — estrella verde: plato que entra en la carta
 const DIET_STRIPES = { carnes: 'carnes', aves: 'aves', pescados: 'pescados', vegetariano: 'veget', vegano: 'vegano', postres: 'postres' };
 function dietStripeAttr(r) {
   const keys = (r.tags || []).map(id => tags.find(t => t.id === id)).filter(Boolean)

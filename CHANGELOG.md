@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v179
+- Nueva etiqueta **Nuevo en carta** con una **estrella verde** en la esquina superior izquierda de la foto, para los platos que entran en la carta.
+
 ## v178
 - El lazo negro de "Fuera de carta" es más grande.
 
