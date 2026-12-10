@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v179';
+const APP_VERSION = 'v180';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -845,7 +845,8 @@ function renderRecipes() {
   const q = normalizeText(raw); // sin tildes: "cesar" encuentra "César"
   const filtered = recipes.filter(r =>
     (!q || normalizeText(r.name).includes(q) || (r.tags || []).some(id => normalizeText(tags.find(t => t.id === id)?.name || '').includes(q))) &&
-    (!tagFilter.recipes || itemHasTag(r, tagFilter.recipes))
+    (!tagFilter.recipes || itemHasTag(r, tagFilter.recipes)) &&
+    (showFueraCarta() || tagFilter.recipes === TAG_FUERA_CARTA || !(r.tags || []).includes(TAG_FUERA_CARTA))
   ).sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true }));
 
   const list = document.getElementById('recipeList');
@@ -1726,6 +1727,28 @@ function itemHasTag(item, tagId) {
 // su llamada en renderRecipes y el bloque v172 de styles.css.
 // v177 — Lazo negro en los platos de la etiqueta "Fuera de carta" (se quitan de la carta pero se conservan).
 const TAG_FUERA_CARTA = 'tag-fuera-carta';
+// v180 — Ajustes → Sistema: mostrar u ocultar los platos "Fuera de carta" (por dispositivo; oculto por defecto)
+const FUERA_CARTA_KEY = 'rubencechef-show-fuera-carta';
+function showFueraCarta() { try { return localStorage.getItem(FUERA_CARTA_KEY) === '1'; } catch (e) { return false; } }
+function toggleFueraCarta() {
+  try { localStorage.setItem(FUERA_CARTA_KEY, showFueraCarta() ? '0' : '1'); } catch (e) {}
+  renderCartaAdmin();
+  if (typeof renderRecipes === 'function') renderRecipes();
+}
+function renderCartaAdmin() {
+  const box = document.getElementById('cartaSection');
+  if (!box) return;
+  const on = showFueraCarta();
+  const n = recipes.filter(r => (r.tags || []).includes(TAG_FUERA_CARTA)).length;
+  box.innerHTML = `
+    <div class="section-title"><span class="material-symbols-outlined">menu_book</span> Platos fuera de carta</div>
+    <div class="card">
+      <div style="font-size:13px; color:var(--text2); margin-bottom:10px;">Hay <b>${n}</b> ${n === 1 ? 'plato' : 'platos'} con la etiqueta «Fuera de carta». Con esto desactivado no salen en la lista de Platos (no se borran). Se guarda solo en este dispositivo.</div>
+      <button class="btn-pill ${on ? 'filled' : ''}" onclick="toggleFueraCarta()">
+        <span class="material-symbols-outlined" style="font-size:16px;">${on ? 'visibility' : 'visibility_off'}</span> ${on ? 'Mostrando fuera de carta' : 'Fuera de carta oculto'}
+      </button>
+    </div>`;
+}
 const TAG_NUEVO_CARTA = 'tag-nuevo-carta'; // v179 — estrella verde: plato que entra en la carta
 const DIET_STRIPES = { carnes: 'carnes', aves: 'aves', pescados: 'pescados', vegetariano: 'veget', vegano: 'vegano', postres: 'postres' };
 function dietStripeAttr(r) {
@@ -2881,7 +2904,7 @@ function renderAdmin() {
   if (adminTab === 'events') { renderImportantDatesAdmin(); return; }
   if (adminTab === 'tags')   { renderTagsAdmin(); return; }
   if (adminTab === 'sound')  { renderRadioAdmin(); renderMelodyAdmin(); return; }
-  if (adminTab === 'maint')  { renderBackupAdmin(); renderPhotoAdmin(); renderChangelogAdmin(); return; }
+  if (adminTab === 'maint')  { renderCartaAdmin(); renderBackupAdmin(); renderPhotoAdmin(); renderChangelogAdmin(); return; }
 
   document.getElementById('pendingTitle').innerHTML =
     `<span class="material-symbols-outlined">inbox</span> Comentarios pendientes
