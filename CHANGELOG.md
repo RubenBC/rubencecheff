@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v181
+- El botón de mostrar/ocultar «Fuera de carta» ahora vale para **todos los dispositivos** (se guarda en la base de datos, no en cada móvil). Se recoge solo al abrir la app y al refrescar.
+
 ## v180
 - Ajustes → Sistema: botón para **mostrar u ocultar los platos «Fuera de carta»**. Por defecto están ocultos en la lista de Platos (no se borran). Si tocas el chip «Fuera de carta» del filtro, se ven igualmente. Se guarda por dispositivo.
 

@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v180';
+const APP_VERSION = 'v181';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -519,7 +519,7 @@ async function loadData() {
       try { const r = await q; if (r.error) throw r.error; return r; }
       catch (e) { console.warn(label + ' no disponible (¿falta crear la tabla?):', e?.message || e); return null; }
     };
-    const [idRes, rsRes, hbRes, setRes, oRes, colsRes, thumbRes, styleRes, melRes, melDefRes] = await Promise.all([
+    const [idRes, rsRes, hbRes, setRes, oRes, colsRes, thumbRes, styleRes, melRes, melDefRes, fcRes] = await Promise.all([
       optional('important_dates',      sb.from('important_dates').select('*').order('event_date')),
       optional('radio_stations',       sb.from('radio_stations').select('*').order('sort_order')),
       optional('radio_hidden_builtin', sb.from('radio_hidden_builtin').select('*')),
@@ -531,7 +531,9 @@ async function loadData() {
       optional('radio_stations.style/comment', sb.from('radio_stations').select('style,comment').limit(1)),
       optional('timer_melodies',       sb.from('timer_melodies').select('*').order('sort_order')),
       optional('app_settings (melodía predet.)', sb.from('app_settings').select('*').eq('key', 'default_melody').maybeSingle()),
+      optional('app_settings (fuera de carta)', sb.from('app_settings').select('*').eq('key', 'show_fuera_carta').maybeSingle()),
     ]);
+    if (fcRes) fueraCartaVisible = !!(fcRes.data && fcRes.data.value === '1');
     importantDates        = idRes ? (idRes.data || []) : [];
     customStations        = rsRes ? (rsRes.data || []) : [];
     hiddenBuiltinStations = hbRes ? (hbRes.data || []).map(r => r.id) : [];
@@ -1727,13 +1729,25 @@ function itemHasTag(item, tagId) {
 // su llamada en renderRecipes y el bloque v172 de styles.css.
 // v177 — Lazo negro en los platos de la etiqueta "Fuera de carta" (se quitan de la carta pero se conservan).
 const TAG_FUERA_CARTA = 'tag-fuera-carta';
-// v180 — Ajustes → Sistema: mostrar u ocultar los platos "Fuera de carta" (por dispositivo; oculto por defecto)
-const FUERA_CARTA_KEY = 'rubencechef-show-fuera-carta';
-function showFueraCarta() { try { return localStorage.getItem(FUERA_CARTA_KEY) === '1'; } catch (e) { return false; } }
-function toggleFueraCarta() {
-  try { localStorage.setItem(FUERA_CARTA_KEY, showFueraCarta() ? '0' : '1'); } catch (e) {}
+// v180 — Ajustes → Sistema: mostrar u ocultar los platos "Fuera de carta". Se guarda en Supabase
+// (app_settings.show_fuera_carta), así que vale para todos los dispositivos. Oculto por defecto.
+let fueraCartaVisible = false;
+function showFueraCarta() { return fueraCartaVisible; }
+async function toggleFueraCarta() {
+  const next = !fueraCartaVisible;
+  fueraCartaVisible = next;
   renderCartaAdmin();
   if (typeof renderRecipes === 'function') renderRecipes();
+  try {
+    const { error } = await sb.from('app_settings').upsert({ key: 'show_fuera_carta', value: next ? '1' : '0' });
+    if (error) throw error;
+    showToast(next ? 'Fuera de carta visible en todos los dispositivos ✓' : 'Fuera de carta oculto en todos los dispositivos ✓');
+  } catch (e) {
+    fueraCartaVisible = !next;
+    renderCartaAdmin();
+    if (typeof renderRecipes === 'function') renderRecipes();
+    if (!handleAuthError(e)) showToast('No se pudo guardar el ajuste');
+  }
 }
 function renderCartaAdmin() {
   const box = document.getElementById('cartaSection');
@@ -1743,7 +1757,7 @@ function renderCartaAdmin() {
   box.innerHTML = `
     <div class="section-title"><span class="material-symbols-outlined">menu_book</span> Platos fuera de carta</div>
     <div class="card">
-      <div style="font-size:13px; color:var(--text2); margin-bottom:10px;">Hay <b>${n}</b> ${n === 1 ? 'plato' : 'platos'} con la etiqueta «Fuera de carta». Con esto desactivado no salen en la lista de Platos (no se borran). Se guarda solo en este dispositivo.</div>
+      <div style="font-size:13px; color:var(--text2); margin-bottom:10px;">Hay <b>${n}</b> ${n === 1 ? 'plato' : 'platos'} con la etiqueta «Fuera de carta». Con esto desactivado no salen en la lista de Platos (no se borran). Vale para todos los dispositivos.</div>
       <button class="btn-pill ${on ? 'filled' : ''}" onclick="toggleFueraCarta()">
         <span class="material-symbols-outlined" style="font-size:16px;">${on ? 'visibility' : 'visibility_off'}</span> ${on ? 'Mostrando fuera de carta' : 'Fuera de carta oculto'}
       </button>
@@ -5122,6 +5136,7 @@ async function refreshDataSilently() {
       sb.from('timer_melodies').select('*').order('sort_order'),
       sb.from('app_settings').select('*').eq('key', 'default_melody').maybeSingle(),
       sb.from('app_settings').select('*').eq('key', 'events_window_days').maybeSingle(),
+      sb.from('app_settings').select('*').eq('key', 'show_fuera_carta').maybeSingle(),
     ]);
     // Si algo falla (sin cobertura, tabla inexistente...), no se toca nada.
     if (res.slice(0, 7).some(r => r.error)) return;
@@ -5152,6 +5167,7 @@ async function refreshDataSilently() {
     }
     if (!res[12].error) melodyDefaultId = (res[12].data && res[12].data.value) || '1';
     if (!res[13].error && res[13].data) eventsWindowDays = parseInt(res[13].data.value, 10) || 5;
+    if (!res[14].error) fueraCartaVisible = !!(res[14].data && res[14].data.value === '1');
     if (isAdmin) loadBackupStamp(); // por si la copia se ha hecho desde otro dispositivo
     applyMelodyOptions();
     _lastDataRefresh = Date.now();
