@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v182';
+const APP_VERSION = 'v183';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -4110,7 +4110,7 @@ function renderAlergList() {
     const all = ALLERGENS.filter(a => fromProd.has(a.id) || manual.includes(a.id));
     const open = isAdmin && alergOpen === r.id;
     const chips = all.length
-      ? all.map(a => `<span class="alerg-chip" title="${a.label}">${a.emoji}</span>`).join('')
+      ? all.map(a => `<span class="alerg-chip">${a.emoji} ${a.label}</span>`).join('')
       : '<span class="alerg-none">Sin alérgenos</span>';
     return `<div class="alerg-row ${open ? 'open' : ''}">
       <div class="alerg-head" ${isAdmin ? `onclick="toggleAlergOpen('${r.id}')"` : ''}>
