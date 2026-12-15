@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v182
+- Utilidades: nueva pestaña **Alérgenos** (a la derecha de Pedidos) con la lista de platos y sus alérgenos. Si estás como admin, tocas un plato y marcas o quitas alérgenos (se guardan en el plato). Los que vienen de una producción salen con 🔒 y se cambian en la producción. Sin sesión de admin es solo lectura.
+
 ## v181
 - El botón de mostrar/ocultar «Fuera de carta» ahora vale para **todos los dispositivos** (se guarda en la base de datos, no en cada móvil). Se recoge solo al abrir la app y al refrescar.
 

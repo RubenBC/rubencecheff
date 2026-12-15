@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v181';
+const APP_VERSION = 'v182';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -423,7 +423,9 @@ let customStations       = []; // emisoras de radio añadidas desde Admin (tabla
 let hiddenBuiltinStations = []; // ids de emisoras de serie que el admin ha borrado (tabla radio_hidden_builtin)
 let orderItems = [];        // filas de la tabla order_items (estado guardado)
 let orderState = {};        // key normalizada -> { name, supplier_group, checked, comment }
-let utilTab    = 'pesos';   // 'pesos' | 'conv' | 'pedidos'
+let utilTab    = 'pesos';   // 'pesos' | 'conv' | 'pedidos' | 'alerg'
+let alergQuery = '';
+let alergOpen  = null;      // id del plato desplegado para editar
 let adminTab   = 'comments'; // pestaña del panel de admin: comments | events | tags | sound | maint
 let pedidosSearch = '';
 let pedidosEdit   = false;  // modo edición de la lista de pedidos
@@ -4051,17 +4053,95 @@ function renderFichas() {
   document.getElementById('utilPesos').style.display   = utilTab === 'pesos'   ? '' : 'none';
   document.getElementById('utilConv').style.display    = utilTab === 'conv'    ? '' : 'none';
   document.getElementById('utilPedidos').style.display = utilTab === 'pedidos' ? '' : 'none';
+  document.getElementById('seg-alerg').classList.toggle('active', utilTab === 'alerg');
+  document.getElementById('utilAlerg').style.display   = utilTab === 'alerg'   ? '' : 'none';
 
   if (utilTab === 'pesos')   renderPesos();
   if (utilTab === 'conv')    renderConvTab();
   if (utilTab === 'pedidos') renderPedidos();
+  if (utilTab === 'alerg')   renderAlergTab();
   syncGlobalSearchForUtil();
 }
 function setUtilTab(tab) { utilTab = tab; renderFichas(); }
 // En Pedidos hay buscador propio: se oculta el global para no tener dos
 function syncGlobalSearchForUtil() {
   const el = document.getElementById('searchSection');
-  if (el && currentPage === 'fichas') el.style.display = utilTab === 'pedidos' ? 'none' : '';
+  if (el && currentPage === 'fichas') el.style.display = (utilTab === 'pedidos' || utilTab === 'alerg') ? 'none' : '';
+}
+
+// ═══════════════════════════════════════
+//   ALÉRGENOS POR PLATO (Utilidades)
+//   Lista de platos con sus alérgenos (producciones + marcados a mano).
+//   Admin: toca un plato y marca/desmarca; se guarda en recipes.allergens.
+//   Los que vienen de una producción no se quitan aquí (se editan en la producción).
+// ═══════════════════════════════════════
+function alergInfo(r) {
+  const links = recipeProductions.filter(rp => rp.recipe_id === r.id);
+  const fromProd = new Set();
+  links.forEach(rp => { const p = productions.find(x => x.id === rp.production_id); if (p) (p.allergens || []).forEach(a => fromProd.add(a)); });
+  const manual = r.allergens || [];
+  return { fromProd, manual, nLinks: links.length };
+}
+function renderAlergTab() {
+  const root = document.getElementById('utilAlerg');
+  if (!root) return;
+  root.innerHTML = `
+    <div class="ped-toolbar">
+      <div class="ped-search">
+        <span class="material-symbols-outlined">search</span>
+        <input type="text" id="alergSearchInput" placeholder="Buscar plato…" value="${escapeHtml(alergQuery)}" oninput="onAlergSearch(this.value)">
+      </div>
+    </div>
+    <p class="alerg-hint">${isAdmin ? 'Toca un plato para marcar o quitar alérgenos. 🔒 = viene de una producción (se cambia en la producción).' : 'Alérgenos de cada plato (producciones + marcados a mano).'}</p>
+    <div id="alergList"></div>`;
+  renderAlergList();
+}
+function onAlergSearch(v) { alergQuery = v || ''; renderAlergList(); }
+function renderAlergList() {
+  const box = document.getElementById('alergList');
+  if (!box) return;
+  const q = normalizeText(alergQuery);
+  const list = recipes
+    .filter(r => (showFueraCarta() || !(r.tags || []).includes(TAG_FUERA_CARTA)) && (!q || normalizeText(r.name).includes(q)))
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+  if (!list.length) { box.innerHTML = '<div class="empty-state">Sin resultados</div>'; return; }
+  box.innerHTML = list.map(r => {
+    const { fromProd, manual, nLinks } = alergInfo(r);
+    const all = ALLERGENS.filter(a => fromProd.has(a.id) || manual.includes(a.id));
+    const open = isAdmin && alergOpen === r.id;
+    const chips = all.length
+      ? all.map(a => `<span class="alerg-chip" title="${a.label}">${a.emoji}</span>`).join('')
+      : '<span class="alerg-none">Sin alérgenos</span>';
+    return `<div class="alerg-row ${open ? 'open' : ''}">
+      <div class="alerg-head" ${isAdmin ? `onclick="toggleAlergOpen('${r.id}')"` : ''}>
+        <div class="alerg-name">${escapeHtml(r.name)}${nLinks ? '' : ' <span class="alerg-sinprod">sin producciones</span>'}</div>
+        <div class="alerg-chips">${chips}</div>
+      </div>
+      ${open ? `<div class="allergen-selector alerg-edit">${ALLERGENS.map(a => {
+        const der = fromProd.has(a.id), man = manual.includes(a.id);
+        return `<div class="allergen-option ${der || man ? 'selected' : ''} ${der ? 'locked' : ''}" onclick="toggleAlergPlato('${r.id}','${a.id}')">
+          <span class="allergen-emoji">${a.emoji}</span><span class="allergen-label">${a.label}${der ? ' 🔒' : ''}</span></div>`;
+      }).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+function toggleAlergOpen(id) { alergOpen = alergOpen === id ? null : id; renderAlergList(); }
+async function toggleAlergPlato(rid, aid) {
+  if (!isAdmin) return;
+  const r = recipes.find(x => x.id === rid); if (!r) return;
+  const { fromProd } = alergInfo(r);
+  const manual = r.allergens || [];
+  if (fromProd.has(aid) && !manual.includes(aid)) { showToast('Viene de una producción: edítalo allí'); return; }
+  const prev = manual.slice();
+  const next = manual.includes(aid) ? manual.filter(x => x !== aid) : [...manual, aid];
+  r.allergens = next; renderAlergList();
+  try {
+    const { data, error } = await sb.from('recipes').update({ allergens: next }).eq('id', rid).select();
+    if (error || !data || !data.length) throw error || new Error('sin permiso');
+  } catch (e) {
+    r.allergens = prev; renderAlergList();
+    showToast('No se ha guardado: revisa tu sesión de admin');
+  }
 }
 
 function renderPesos() {
