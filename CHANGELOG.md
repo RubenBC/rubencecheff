@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v186
+- Pestaña **Alérgenos**: ahora el admin puede **quitar también los alérgenos que vienen de una producción**, solo en ese plato (la producción y los demás platos no cambian). Cada plato guarda su lista de alérgenos quitados (columna nueva `allergens_excluded` en `recipes`). La ficha del plato y el PDF respetan esos cambios.
+
 ## v185
 - Tablet en horizontal: la lista de **Platos** muestra **4 fichas por fila** (antes 3), con fichas algo más compactas. Solo afecta a pantallas de 900 a 1399 px de ancho; el monitor grande no cambia.
 
