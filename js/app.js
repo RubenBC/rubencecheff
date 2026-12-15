@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v183';
+const APP_VERSION = 'v184';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -988,10 +988,10 @@ function renderRecipeDetail() {
       ${prodsHtml}
     </div>
     <div class="card">
-      <div class="section-title"><span class="material-symbols-outlined">restaurant</span> Emplatado</div>
+      <div class="section-title"><span class="material-symbols-outlined">restaurant</span> Descripción</div>
       ${r.plating
         ? `<p style="font-size:14px; line-height:1.6; white-space:pre-line;">${escapeHtml(r.plating)}</p>`
-        : `<p style="font-size:13px; color:var(--text2);">Sin nota de emplatado.${isAdmin ? ' Añádela en «Editar».' : ''}</p>`}
+        : `<p style="font-size:13px; color:var(--text2);">Sin descripción.${isAdmin ? ' Añádela en «Editar».' : ''}</p>`}
     </div>
     <div class="card">
       <div class="section-title"><span class="material-symbols-outlined">warning</span> Alérgenos</div>
@@ -1154,8 +1154,8 @@ function renderRecipeEditor() {
         <span><b>Sin producciones</b><br><span style="font-size:12px; color:var(--text2);">Márcalo si este plato no lleva producciones (no saldrá el aviso).</span></span>
       </label>
       <div class="form-group">
-        <div class="form-label">Nota de emplatado</div>
-        <textarea class="form-textarea" rows="5" placeholder="Cómo se monta el conjunto de producciones en el plato..." oninput="recipeEditorData.plating=this.value">${escapeHtml(r.plating || '')}</textarea>
+        <div class="form-label">Descripción</div>
+        <textarea class="form-textarea" rows="5" placeholder="Descripción del plato y cómo se monta..." oninput="recipeEditorData.plating=this.value">${escapeHtml(r.plating || '')}</textarea>
       </div>
     </div>
     <div class="card">
@@ -3310,7 +3310,7 @@ async function exportRecetarioPDF() {
       }
 
       // Emplatado
-      if (kind === 'recipe' && it.plating) { heading('Emplatado'); para(it.plating, 10.5, 'normal', TEXT, 1); }
+      if (kind === 'recipe' && it.plating) { heading('Descripción'); para(it.plating, 10.5, 'normal', TEXT, 1); }
 
       await new Promise(r => setTimeout(r, 0)); // deja respirar a la pantalla
     }

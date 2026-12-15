@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v184
+- En la ficha del plato, la sección y el campo «Nota de emplatado» pasan a llamarse **«Descripción»** (también en el PDF). Los textos ya escritos se conservan.
+
 ## v183
 - Pestaña Alérgenos: cada alérgeno sale con su **nombre escrito** junto al icono, para que no se confundan los parecidos (apio/sésamo, soja/altramuces, cacahuetes/frutos de cáscara).
 
