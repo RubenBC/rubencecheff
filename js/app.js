@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v188';
+const APP_VERSION = 'v189';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -4115,10 +4115,11 @@ function alergOrigen(rid, aid) {
   if ((r.allergens || []).includes(aid)) out.push('Marcado en el plato');
   return out;
 }
-let alergTipTimer = null;
-function hideAlergTip() { clearTimeout(alergTipTimer); const t = document.getElementById('alergTip'); if (t) t.remove(); }
+let alergTipTimer = null, alergTipHide = null, alergLastTouch = 0, alergShownAt = 0;
+function hideAlergTip() { clearTimeout(alergTipTimer); clearTimeout(alergTipHide); const t = document.getElementById('alergTip'); if (t) t.remove(); }
 function showAlergTip(chip) {
   hideAlergTip();
+  alergShownAt = Date.now();
   const a = ALLERGENS.find(x => x.id === chip.dataset.a);
   const origen = alergOrigen(chip.dataset.r, chip.dataset.a);
   const tip = document.createElement('div');
@@ -4134,13 +4135,26 @@ function initAlergTips() {
   const box = document.getElementById('alergList');
   if (!box || box._tips) return; box._tips = true;
   const chipOf = e => e.target.closest && e.target.closest('.alerg-chip');
-  box.addEventListener('mouseover', e => { const c = chipOf(e); if (c) showAlergTip(c); });
-  box.addEventListener('mouseout', e => { if (chipOf(e)) hideAlergTip(); });
-  box.addEventListener('touchstart', e => { const c = chipOf(e); if (!c) return; clearTimeout(alergTipTimer); alergTipTimer = setTimeout(() => showAlergTip(c), 400); }, { passive: true });
-  box.addEventListener('touchend', () => { clearTimeout(alergTipTimer); setTimeout(hideAlergTip, 2500); });
-  box.addEventListener('touchmove', () => clearTimeout(alergTipTimer), { passive: true });
+  const touched = () => Date.now() - alergLastTouch < 1500; // ratón "fantasma" que genera el táctil
+  // Ratón
+  box.addEventListener('mouseover', e => { if (touched()) return; const c = chipOf(e); if (c) showAlergTip(c); });
+  box.addEventListener('mouseout',  e => { if (touched()) return; if (chipOf(e)) hideAlergTip(); });
+  // Táctil: mantener pulsado 0,4 s; el globo se queda hasta tocar en otro sitio (o a los 5 s tras soltar)
+  box.addEventListener('touchstart', e => {
+    alergLastTouch = Date.now();
+    const c = chipOf(e); if (!c) { hideAlergTip(); return; }
+    clearTimeout(alergTipTimer); clearTimeout(alergTipHide);
+    alergTipTimer = setTimeout(() => showAlergTip(c), 400);
+  }, { passive: true });
+  box.addEventListener('touchend', () => {
+    alergLastTouch = Date.now(); clearTimeout(alergTipTimer);
+    if (document.getElementById('alergTip')) { clearTimeout(alergTipHide); alergTipHide = setTimeout(hideAlergTip, 5000); }
+  });
+  box.addEventListener('touchcancel', () => { alergLastTouch = Date.now(); }, { passive: true });
+  box.addEventListener('touchmove', () => { if (!document.getElementById('alergTip')) clearTimeout(alergTipTimer); }, { passive: true });
   box.addEventListener('contextmenu', e => { if (chipOf(e)) e.preventDefault(); });
-  window.addEventListener('scroll', hideAlergTip, { passive: true });
+  document.addEventListener('touchstart', e => { if (!(e.target.closest && e.target.closest('.alerg-chip'))) hideAlergTip(); }, { passive: true });
+  window.addEventListener('scroll', () => { if (Date.now() - alergShownAt > 800) hideAlergTip(); }, { passive: true });
 }
 function renderAlergList() {
   const box = document.getElementById('alergList');

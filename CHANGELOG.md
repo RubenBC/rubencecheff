@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v189
+- Pestaña Alérgenos en pantalla táctil: el globo de origen **ya no desaparece al instante** al mantener pulsado. Se queda hasta que tocas en otro sitio (o 5 s después de soltar).
+
 ## v188
 - Pestaña **Alérgenos**: al pasar el ratón (o mantener pulsado en pantalla táctil) sobre un alérgeno sale **de qué producción viene** en ese plato (y si está marcado en el plato).
 
