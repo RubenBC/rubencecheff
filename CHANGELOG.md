@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v188
+- Pestaña **Alérgenos**: al pasar el ratón (o mantener pulsado en pantalla táctil) sobre un alérgeno sale **de qué producción viene** en ese plato (y si está marcado en el plato).
+
 ## v187
 - Pestaña **Alérgenos** (Utilidades): pasa a ser **solo informativa**. Ya no se pueden añadir ni quitar alérgenos desde ahí, ni siquiera como admin. Los alérgenos se cambian en la producción o en la ficha del plato.
 

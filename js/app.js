@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v187';
+const APP_VERSION = 'v188';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -4100,11 +4100,48 @@ function renderAlergTab() {
         <input type="text" id="alergSearchInput" placeholder="Buscar plato…" value="${escapeHtml(alergQuery)}" oninput="onAlergSearch(this.value)">
       </div>
     </div>
-    <p class="alerg-hint">Solo informativo: los alérgenos de cada plato son los de sus producciones (más los marcados en el plato). Se cambian en la producción o en la ficha del plato.</p>
+    <p class="alerg-hint">Solo informativo. Pasa el ratón o mantén pulsado un alérgeno para ver de qué producción viene. Se cambian en la producción o en la ficha del plato.</p>
     <div id="alergList"></div>`;
   renderAlergList();
+  initAlergTips();
 }
 function onAlergSearch(v) { alergQuery = v || ''; renderAlergList(); }
+// Origen de un alérgeno en un plato: producciones que lo llevan + marcado en el plato
+function alergOrigen(rid, aid) {
+  const r = recipes.find(x => x.id === rid); if (!r) return [];
+  const out = recipeProductions.filter(rp => rp.recipe_id === rid)
+    .map(rp => productions.find(p => p.id === rp.production_id))
+    .filter(p => p && (p.allergens || []).includes(aid)).map(p => p.name);
+  if ((r.allergens || []).includes(aid)) out.push('Marcado en el plato');
+  return out;
+}
+let alergTipTimer = null;
+function hideAlergTip() { clearTimeout(alergTipTimer); const t = document.getElementById('alergTip'); if (t) t.remove(); }
+function showAlergTip(chip) {
+  hideAlergTip();
+  const a = ALLERGENS.find(x => x.id === chip.dataset.a);
+  const origen = alergOrigen(chip.dataset.r, chip.dataset.a);
+  const tip = document.createElement('div');
+  tip.id = 'alergTip'; tip.className = 'alerg-tip';
+  tip.innerHTML = `<b>${a ? escapeHtml(a.label) : ''}</b> viene de:<br>` + (origen.length ? origen.map(n => '· ' + escapeHtml(n)).join('<br>') : '· (sin origen)');
+  document.body.appendChild(tip);
+  const rc = chip.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = Math.min(Math.max(8, rc.left), window.innerWidth - tw - 8);
+  let top = rc.top - th - 8; if (top < 8) top = rc.bottom + 8;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+function initAlergTips() {
+  const box = document.getElementById('alergList');
+  if (!box || box._tips) return; box._tips = true;
+  const chipOf = e => e.target.closest && e.target.closest('.alerg-chip');
+  box.addEventListener('mouseover', e => { const c = chipOf(e); if (c) showAlergTip(c); });
+  box.addEventListener('mouseout', e => { if (chipOf(e)) hideAlergTip(); });
+  box.addEventListener('touchstart', e => { const c = chipOf(e); if (!c) return; clearTimeout(alergTipTimer); alergTipTimer = setTimeout(() => showAlergTip(c), 400); }, { passive: true });
+  box.addEventListener('touchend', () => { clearTimeout(alergTipTimer); setTimeout(hideAlergTip, 2500); });
+  box.addEventListener('touchmove', () => clearTimeout(alergTipTimer), { passive: true });
+  box.addEventListener('contextmenu', e => { if (chipOf(e)) e.preventDefault(); });
+  window.addEventListener('scroll', hideAlergTip, { passive: true });
+}
 function renderAlergList() {
   const box = document.getElementById('alergList');
   if (!box) return;
@@ -4117,7 +4154,7 @@ function renderAlergList() {
     const { fromProd, manual, excl, nLinks } = alergInfo(r);
     const all = ALLERGENS.filter(a => (fromProd.has(a.id) || manual.includes(a.id)) && !excl.includes(a.id));
     const chips = all.length
-      ? all.map(a => `<span class="alerg-chip">${a.emoji} ${a.label}</span>`).join('')
+      ? all.map(a => `<span class="alerg-chip" data-r="${escapeAttr(r.id)}" data-a="${a.id}">${a.emoji} ${a.label}</span>`).join('')
       : '<span class="alerg-none">Sin alérgenos</span>';
     return `<div class="alerg-row">
       <div class="alerg-head">

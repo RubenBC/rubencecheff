@@ -1420,3 +1420,7 @@ body.dark {
   #recipeList .recipe-card p { font-size: 12px; margin-bottom: 8px; }
   .main { padding: 16px 20px; }
 }
+
+/* v188 — Tooltip de origen del alérgeno */
+.alerg-chip { cursor: help; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.alerg-tip { position: fixed; z-index: 1500; max-width: 280px; background: #222; color: #fff; font-size: 12.5px; line-height: 1.45; padding: 8px 11px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; }
