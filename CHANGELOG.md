@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v185
+- Tablet en horizontal: la lista de **Platos** muestra **4 fichas por fila** (antes 3), con fichas algo más compactas. Solo afecta a pantallas de 900 a 1399 px de ancho; el monitor grande no cambia.
+
 ## v184
 - En la ficha del plato, la sección y el campo «Nota de emplatado» pasan a llamarse **«Descripción»** (también en el PDF). Los textos ya escritos se conservan.
 

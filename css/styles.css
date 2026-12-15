@@ -1409,3 +1409,14 @@ body.dark {
 .alerg-none { font-size: 12px; color: var(--text2); }
 .alerg-edit { padding: 0 12px 12px; }
 .allergen-option.locked { opacity: .8; }
+
+/* v185 — Tablet en horizontal: 4 fichas de platos por fila (antes 3). Solo entre 900 y 1399 px de ancho;
+   en monitores grandes sigue el reparto automático. */
+@media (min-width: 900px) and (max-width: 1399px) and (orientation: landscape) {
+  #recipeList { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  #recipeList .recipe-card-img, #recipeList .recipe-card-img-placeholder { height: 150px; }
+  #recipeList .recipe-card-body { padding: 10px 12px 12px; }
+  #recipeList .recipe-card h3 { font-size: 14px; line-height: 1.25; }
+  #recipeList .recipe-card p { font-size: 12px; margin-bottom: 8px; }
+  .main { padding: 16px 20px; }
+}
