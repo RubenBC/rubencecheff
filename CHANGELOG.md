@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v187
+- Pestaña **Alérgenos** (Utilidades): pasa a ser **solo informativa**. Ya no se pueden añadir ni quitar alérgenos desde ahí, ni siquiera como admin. Los alérgenos se cambian en la producción o en la ficha del plato.
+
 ## v186
 - Pestaña **Alérgenos**: ahora el admin puede **quitar también los alérgenos que vienen de una producción**, solo en ese plato (la producción y los demás platos no cambian). Cada plato guarda su lista de alérgenos quitados (columna nueva `allergens_excluded` en `recipes`). La ficha del plato y el PDF respetan esos cambios.
 

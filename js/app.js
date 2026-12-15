@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v186';
+const APP_VERSION = 'v187';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -425,7 +425,6 @@ let orderItems = [];        // filas de la tabla order_items (estado guardado)
 let orderState = {};        // key normalizada -> { name, supplier_group, checked, comment }
 let utilTab    = 'pesos';   // 'pesos' | 'conv' | 'pedidos' | 'alerg'
 let alergQuery = '';
-let alergOpen  = null;      // id del plato desplegado para editar
 let adminTab   = 'comments'; // pestaña del panel de admin: comments | events | tags | sound | maint
 let pedidosSearch = '';
 let pedidosEdit   = false;  // modo edición de la lista de pedidos
@@ -4074,8 +4073,7 @@ function syncGlobalSearchForUtil() {
 // ═══════════════════════════════════════
 //   ALÉRGENOS POR PLATO (Utilidades)
 //   Lista de platos con sus alérgenos (producciones + marcados a mano).
-//   Admin: toca un plato y marca/desmarca; se guarda en recipes.allergens.
-//   Los que vienen de una producción no se quitan aquí (se editan en la producción).
+//   Pantalla SOLO INFORMATIVA (v187): no se edita desde aquí, ni como admin.
 // ═══════════════════════════════════════
 // Alérgenos efectivos de un plato = producciones + marcados a mano − los quitados a propósito en este plato
 function recipeAllergens(r) {
@@ -4102,7 +4100,7 @@ function renderAlergTab() {
         <input type="text" id="alergSearchInput" placeholder="Buscar plato…" value="${escapeHtml(alergQuery)}" oninput="onAlergSearch(this.value)">
       </div>
     </div>
-    <p class="alerg-hint">${isAdmin ? 'Toca un plato para marcar o quitar alérgenos. Los cambios solo afectan a ese plato, no a sus producciones.' : 'Alérgenos de cada plato (producciones + marcados a mano).'}</p>
+    <p class="alerg-hint">Solo informativo: los alérgenos de cada plato son los de sus producciones (más los marcados en el plato). Se cambian en la producción o en la ficha del plato.</p>
     <div id="alergList"></div>`;
   renderAlergList();
 }
@@ -4118,48 +4116,17 @@ function renderAlergList() {
   box.innerHTML = list.map(r => {
     const { fromProd, manual, excl, nLinks } = alergInfo(r);
     const all = ALLERGENS.filter(a => (fromProd.has(a.id) || manual.includes(a.id)) && !excl.includes(a.id));
-    const open = isAdmin && alergOpen === r.id;
     const chips = all.length
       ? all.map(a => `<span class="alerg-chip">${a.emoji} ${a.label}</span>`).join('')
       : '<span class="alerg-none">Sin alérgenos</span>';
-    return `<div class="alerg-row ${open ? 'open' : ''}">
-      <div class="alerg-head" ${isAdmin ? `onclick="toggleAlergOpen('${r.id}')"` : ''}>
+    return `<div class="alerg-row">
+      <div class="alerg-head">
         <div class="alerg-name">${escapeHtml(r.name)}${nLinks ? '' : ' <span class="alerg-sinprod">sin producciones</span>'}</div>
         <div class="alerg-chips">${chips}</div>
       </div>
-      ${open ? `<div class="allergen-selector alerg-edit">${ALLERGENS.map(a => {
-        const on = (fromProd.has(a.id) || manual.includes(a.id)) && !excl.includes(a.id);
-        return `<div class="allergen-option ${on ? 'selected' : ''}" onclick="toggleAlergPlato('${r.id}','${a.id}')">
-          <span class="allergen-emoji">${a.emoji}</span><span class="allergen-label">${a.label}${excl.includes(a.id) ? ' (quitado)' : ''}</span></div>`;
-      }).join('')}</div>` : ''}
     </div>`;
   }).join('');
 }
-function toggleAlergOpen(id) { alergOpen = alergOpen === id ? null : id; renderAlergList(); }
-async function toggleAlergPlato(rid, aid) {
-  if (!isAdmin) return;
-  const r = recipes.find(x => x.id === rid); if (!r) return;
-  const { fromProd, manual, excl } = alergInfo(r);
-  const on = (fromProd.has(aid) || manual.includes(aid)) && !excl.includes(aid);
-  let nextManual = manual.slice(), nextExcl = excl.slice();
-  if (on) {
-    nextManual = nextManual.filter(x => x !== aid);
-    if (fromProd.has(aid)) nextExcl.push(aid);      // viene de una producción: se quita solo en este plato
-  } else {
-    nextExcl = nextExcl.filter(x => x !== aid);
-    if (!fromProd.has(aid) && !nextManual.includes(aid)) nextManual.push(aid);
-  }
-  const prevM = r.allergens, prevE = r.allergens_excluded;
-  r.allergens = nextManual; r.allergens_excluded = nextExcl; renderAlergList();
-  try {
-    const { data, error } = await sb.from('recipes').update({ allergens: nextManual, allergens_excluded: nextExcl }).eq('id', rid).select();
-    if (error || !data || !data.length) throw error || new Error('sin permiso');
-  } catch (e) {
-    r.allergens = prevM; r.allergens_excluded = prevE; renderAlergList();
-    showToast('No se ha guardado: revisa tu sesión de admin');
-  }
-}
-
 function renderPesos() {
   document.getElementById('addWeightBtn').style.display = isAdmin ? '' : 'none';
   document.getElementById('addBrineBtn').style.display  = isAdmin ? '' : 'none';
