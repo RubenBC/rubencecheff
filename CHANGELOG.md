@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v190
+- Pestaña Alérgenos en pantalla táctil: **basta un toque** en el alérgeno para ver de qué producción viene (se ve unos 4 segundos). Ya no hace falta mantener pulsado.
+
 ## v189
 - Pestaña Alérgenos en pantalla táctil: el globo de origen **ya no desaparece al instante** al mantener pulsado. Se queda hasta que tocas en otro sitio (o 5 s después de soltar).
 

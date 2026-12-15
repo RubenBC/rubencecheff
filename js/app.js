@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v189';
+const APP_VERSION = 'v190';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -4100,7 +4100,7 @@ function renderAlergTab() {
         <input type="text" id="alergSearchInput" placeholder="Buscar plato…" value="${escapeHtml(alergQuery)}" oninput="onAlergSearch(this.value)">
       </div>
     </div>
-    <p class="alerg-hint">Solo informativo. Pasa el ratón o mantén pulsado un alérgeno para ver de qué producción viene. Se cambian en la producción o en la ficha del plato.</p>
+    <p class="alerg-hint">Solo informativo. Toca un alérgeno (o pasa el ratón) para ver de qué producción viene. Se cambian en la producción o en la ficha del plato.</p>
     <div id="alergList"></div>`;
   renderAlergList();
   initAlergTips();
@@ -4139,20 +4139,13 @@ function initAlergTips() {
   // Ratón
   box.addEventListener('mouseover', e => { if (touched()) return; const c = chipOf(e); if (c) showAlergTip(c); });
   box.addEventListener('mouseout',  e => { if (touched()) return; if (chipOf(e)) hideAlergTip(); });
-  // Táctil: mantener pulsado 0,4 s; el globo se queda hasta tocar en otro sitio (o a los 5 s tras soltar)
-  box.addEventListener('touchstart', e => {
-    alergLastTouch = Date.now();
-    const c = chipOf(e); if (!c) { hideAlergTip(); return; }
-    clearTimeout(alergTipTimer); clearTimeout(alergTipHide);
-    alergTipTimer = setTimeout(() => showAlergTip(c), 400);
-  }, { passive: true });
-  box.addEventListener('touchend', () => {
-    alergLastTouch = Date.now(); clearTimeout(alergTipTimer);
-    if (document.getElementById('alergTip')) { clearTimeout(alergTipHide); alergTipHide = setTimeout(hideAlergTip, 5000); }
+  // Táctil: basta un toque en el alérgeno; el globo se ve 4 s (o hasta tocar en otro sitio)
+  box.addEventListener('touchstart', e => { alergLastTouch = Date.now(); if (!chipOf(e)) hideAlergTip(); }, { passive: true });
+  box.addEventListener('click', e => {
+    const c = chipOf(e); if (!c) return;
+    showAlergTip(c);
+    if (touched()) alergTipHide = setTimeout(hideAlergTip, 4000);
   });
-  box.addEventListener('touchcancel', () => { alergLastTouch = Date.now(); }, { passive: true });
-  box.addEventListener('touchmove', () => { if (!document.getElementById('alergTip')) clearTimeout(alergTipTimer); }, { passive: true });
-  box.addEventListener('contextmenu', e => { if (chipOf(e)) e.preventDefault(); });
   document.addEventListener('touchstart', e => { if (!(e.target.closest && e.target.closest('.alerg-chip'))) hideAlergTip(); }, { passive: true });
   window.addEventListener('scroll', () => { if (Date.now() - alergShownAt > 800) hideAlergTip(); }, { passive: true });
 }
