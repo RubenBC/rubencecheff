@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v191';
+const APP_VERSION = 'v192';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -1753,6 +1753,31 @@ async function toggleFueraCarta() {
     if (!handleAuthError(e)) showToast('No se pudo guardar el ajuste');
   }
 }
+// Cerrar del todo la sesión de este dispositivo (cocina + admin): vuelve a pedir la contraseña.
+async function logoutDevice() {
+  const ok = await showConfirm({
+    title: 'Cerrar sesión en este dispositivo',
+    message: 'Se cerrará la sesión de cocina y la de administrador en este dispositivo. Para volver a entrar hará falta la contraseña.',
+    confirmText: 'Cerrar sesión', icon: 'logout',
+  });
+  if (!ok) return;
+  _authBusy = true;
+  try { await sb.auth.signOut(); } catch (e) {}
+  try { localStorage.removeItem(KITCHEN_BACKUP_KEY); } catch (e) {}
+  location.reload();
+}
+function renderSesionAdmin() {
+  const box = document.getElementById('sesionSection');
+  if (!box) return;
+  box.innerHTML = `
+    <div class="section-title"><span class="material-symbols-outlined">logout</span> Sesión de este dispositivo</div>
+    <div class="card">
+      <div style="font-size:13px; color:var(--text2); margin-bottom:10px;">Cierra la sesión de cocina y la de administrador en este dispositivo. Úsalo si vas a prestarlo o dejar de usarlo. Después pedirá la contraseña.</div>
+      <button class="btn-pill ghost" onclick="logoutDevice()">
+        <span class="material-symbols-outlined" style="font-size:16px;">logout</span> Cerrar sesión en este dispositivo
+      </button>
+    </div>`;
+}
 function renderCartaAdmin() {
   const box = document.getElementById('cartaSection');
   if (!box) return;
@@ -2922,7 +2947,7 @@ function renderAdmin() {
   if (adminTab === 'events') { renderImportantDatesAdmin(); return; }
   if (adminTab === 'tags')   { renderTagsAdmin(); return; }
   if (adminTab === 'sound')  { renderRadioAdmin(); renderMelodyAdmin(); return; }
-  if (adminTab === 'maint')  { renderCartaAdmin(); renderBackupAdmin(); renderPhotoAdmin(); renderChangelogAdmin(); return; }
+  if (adminTab === 'maint')  { renderCartaAdmin(); renderBackupAdmin(); renderSesionAdmin(); renderPhotoAdmin(); renderChangelogAdmin(); return; }
 
   document.getElementById('pendingTitle').innerHTML =
     `<span class="material-symbols-outlined">inbox</span> Comentarios pendientes

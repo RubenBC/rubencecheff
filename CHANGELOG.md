@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v192
+- Ajustes → Sistema: nuevo botón **«Cerrar sesión en este dispositivo»**, que cierra la sesión de cocina y la de administrador y vuelve a pedir la contraseña (útil si se presta o se deja de usar un dispositivo).
+
 ## v191
 - **Aviso para instalar la app.** Tras iniciar sesión, si el navegador permite instalarla y aún no lo está, sale un mensaje con el botón **Instalar** y «Ahora no» (que lo oculta 7 días). Explica que también se puede usar desde el navegador, pero instalada es más cómoda. No sale si ya está instalada.
 
