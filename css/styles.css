@@ -1431,3 +1431,7 @@ body.dark {
 .install-title .material-symbols-outlined { color: var(--primary); font-size: 22px; }
 .install-prompt p { font-size: 13px; line-height: 1.45; color: var(--text2); margin: 0 0 6px; }
 .install-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+/* v193 — Enlace discreto para cerrar sesión, al pie de cada pantalla */
+.app-logout { text-align: center; margin: 0 0 90px; }
+.app-logout button { background: none; border: none; color: var(--text2); opacity: .7; font-size: 12px; text-decoration: underline; cursor: pointer; font-family: inherit; padding: 6px 10px; }

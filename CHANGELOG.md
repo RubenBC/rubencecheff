@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v193
+- **Cerrar sesión en este dispositivo para todos**, sin necesidad de ser admin: enlace discreto al pie de cada pantalla, debajo de la firma. Pide confirmación y después vuelve a pedir la contraseña.
+
 ## v192
 - Ajustes → Sistema: nuevo botón **«Cerrar sesión en este dispositivo»**, que cierra la sesión de cocina y la de administrador y vuelve a pedir la contraseña (útil si se presta o se deja de usar un dispositivo).
 
