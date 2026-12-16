@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v194';
+const APP_VERSION = 'v195';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -778,6 +778,12 @@ function toggleRecipeAllergen(id) {
   renderRecipeEditor();
 }
 
+function toggleRecipeExtraAllergen(id) {
+  const arr = recipeEditorData.extra_allergens || [];
+  recipeEditorData.extra_allergens = arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id];
+  renderRecipeEditor();
+}
+
 function toggleProdAllergen(id) {
   const arr = prodEditorData.allergens || [];
   prodEditorData.allergens = arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id];
@@ -988,6 +994,10 @@ function renderRecipeDetail() {
       <div class="section-title"><span class="material-symbols-outlined">blender</span> Se compone de${linkedProds.length ? ` <span class="section-count">${linkedProds.length}</span>` : ''}</div>
       ${prodsHtml}
     </div>
+    ${(r.extra_text || '').trim() ? `<div class="card">
+      <div class="section-title"><span class="material-symbols-outlined">add_circle</span> Y lleva</div>
+      <p style="font-size:14px; line-height:1.6; white-space:pre-line;">${escapeHtml(r.extra_text)}</p>
+    </div>` : ''}
     <div class="card">
       <div class="section-title"><span class="material-symbols-outlined">restaurant</span> Descripción</div>
       ${r.plating
@@ -1001,7 +1011,8 @@ function renderRecipeDetail() {
         const prodAllergens = linkedProds.flatMap(p => p.allergens || []);
         const manual = r.allergens || [];
         const excl = r.allergens_excluded || [];
-        const all = [...new Set([...prodAllergens, ...manual])].filter(a => !excl.includes(a));
+        const lleva = r.extra_allergens || [];
+        const all = [...new Set([...prodAllergens, ...manual, ...lleva])].filter(a => !excl.includes(a));
         const extra = manual.filter(x => !prodAllergens.includes(x) && !excl.includes(x));
         return renderAllergenBadges(all) + (extra.length
           ? `<p style="font-size:12px; color:var(--text2); margin-top:8px;">Incluye ${extra.length === 1 ? 'un alérgeno marcado' : extra.length + ' alérgenos marcados'} a mano en el plato (no figura${extra.length === 1 ? '' : 'n'} en sus producciones).</p>` : '');
@@ -1159,6 +1170,13 @@ function renderRecipeEditor() {
         <div class="form-label">Descripción</div>
         <textarea class="form-textarea" rows="5" placeholder="Descripción del plato y cómo se monta..." oninput="recipeEditorData.plating=this.value">${escapeHtml(r.plating || '')}</textarea>
       </div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-bottom:6px;"><span class="material-symbols-outlined">add_circle</span> Y lleva</div>
+      <p style="font-size:12px; color:var(--text2); margin-bottom:10px; line-height:1.4;">Lo que lleva el plato y no es una producción (pan de aceite, tostas…). Solo se ve en la ficha si tiene algo escrito.</p>
+      <textarea class="form-textarea" rows="3" placeholder="Ej.: Pan de aceite" oninput="recipeEditorData.extra_text=this.value">${escapeHtml(r.extra_text || '')}</textarea>
+      <div class="form-label" style="margin:12px 0 8px;">Alérgenos de lo que lleva</div>
+      ${renderAllergenSelector(r.extra_allergens || [], 'toggleRecipeExtraAllergen')}
     </div>
     <div class="card">
       <div class="section-title" style="margin-bottom:6px;"><span class="material-symbols-outlined">warning</span> Alérgenos marcados a mano</div>
@@ -3336,6 +3354,7 @@ async function exportRecetarioPDF() {
         });
       }
 
+      if (kind === 'recipe' && (it.extra_text || '').trim()) { heading('Y lleva'); para(it.extra_text, 10.5, 'normal', TEXT, 1); }
       // Emplatado
       if (kind === 'recipe' && it.plating) { heading('Descripción'); para(it.plating, 10.5, 'normal', TEXT, 1); }
 
@@ -4165,13 +4184,13 @@ function recipeAllergens(r) {
   const fromProd = recipeProductions.filter(rp => rp.recipe_id === r.id)
     .flatMap(rp => (productions.find(p => p.id === rp.production_id) || {}).allergens || []);
   const excl = r.allergens_excluded || [];
-  return [...new Set([...fromProd, ...(r.allergens || [])])].filter(a => !excl.includes(a));
+  return [...new Set([...fromProd, ...(r.allergens || []), ...(r.extra_allergens || [])])].filter(a => !excl.includes(a));
 }
 function alergInfo(r) {
   const links = recipeProductions.filter(rp => rp.recipe_id === r.id);
   const fromProd = new Set();
   links.forEach(rp => { const p = productions.find(x => x.id === rp.production_id); if (p) (p.allergens || []).forEach(a => fromProd.add(a)); });
-  const manual = r.allergens || [];
+  const manual = [...new Set([...(r.allergens || []), ...(r.extra_allergens || [])])];
   const excl = r.allergens_excluded || [];
   return { fromProd, manual, excl, nLinks: links.length };
 }
@@ -4198,6 +4217,7 @@ function alergOrigen(rid, aid) {
     .map(rp => productions.find(p => p.id === rp.production_id))
     .filter(p => p && (p.allergens || []).includes(aid)).map(p => p.name);
   if ((r.allergens || []).includes(aid)) out.push('Marcado en el plato');
+  if ((r.extra_allergens || []).includes(aid)) out.push('Y lleva (no es producción)');
   return out;
 }
 let alergTipTimer = null, alergTipHide = null, alergLastTouch = 0, alergShownAt = 0;
