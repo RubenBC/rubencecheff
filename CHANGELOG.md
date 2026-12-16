@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v194
+- **Botón de instalar arriba a la derecha** (junto a actualizar y tema). Solo aparece si el navegador permite instalar la app y no está ya instalada.
+
 ## v193
 - **Cerrar sesión en este dispositivo para todos**, sin necesidad de ser admin: enlace discreto al pie de cada pantalla, debajo de la firma. Pide confirmación y después vuelve a pedir la contraseña.
 

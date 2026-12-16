@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v193';
+const APP_VERSION = 'v194';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -4066,8 +4066,13 @@ async function showDailyBriefModal() {
 // ═══════════════════════════════════════
 let installEvent = null;
 const INSTALL_DISMISS_KEY = 'rubencechef-install-dismissed';
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
-window.addEventListener('appinstalled', () => { installEvent = null; hideInstallPrompt(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; updateInstallBtn(); });
+window.addEventListener('appinstalled', () => { installEvent = null; hideInstallPrompt(); updateInstallBtn(); });
+// Botón de instalar arriba a la derecha: solo si el navegador permite instalar y la app no lo está
+function updateInstallBtn() {
+  const b = document.getElementById('installBtn');
+  if (b) b.style.display = (installEvent && !isStandaloneApp()) ? '' : 'none';
+}
 function isStandaloneApp() {
   return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
 }
@@ -4110,6 +4115,7 @@ async function doInstallApp() {
     if (choice && choice.outcome !== 'accepted') dismissInstallPrompt();
   } catch (e) { console.warn('No se pudo mostrar la instalación:', e); }
   installEvent = null;
+  updateInstallBtn();
 }
 
 function maybeShowDailyBrief() {
