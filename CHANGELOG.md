@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v191
+- **Aviso para instalar la app.** Tras iniciar sesión, si el navegador permite instalarla y aún no lo está, sale un mensaje con el botón **Instalar** y «Ahora no» (que lo oculta 7 días). Explica que también se puede usar desde el navegador, pero instalada es más cómoda. No sale si ya está instalada.
+
 ## v190
 - Pestaña Alérgenos en pantalla táctil: **basta un toque** en el alérgeno para ver de qué producción viene (se ve unos 4 segundos). Ya no hace falta mantener pulsado.
 

@@ -1424,3 +1424,10 @@ body.dark {
 /* v188 — Tooltip de origen del alérgeno */
 .alerg-chip { cursor: help; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .alerg-tip { position: fixed; z-index: 1500; max-width: 280px; background: #222; color: #fff; font-size: 12.5px; line-height: 1.45; padding: 8px 11px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; }
+
+/* v191 — Aviso para instalar la app */
+.install-prompt { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); width: min(420px, calc(100vw - 24px)); background: var(--surface); color: var(--text); border: 1px solid var(--outline-light); border-radius: 18px; padding: 14px 16px; z-index: 1300; box-shadow: 0 10px 30px rgba(0,0,0,.28); animation: toastIn 0.25s ease; }
+.install-title { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 800; margin-bottom: 6px; }
+.install-title .material-symbols-outlined { color: var(--primary); font-size: 22px; }
+.install-prompt p { font-size: 13px; line-height: 1.45; color: var(--text2); margin: 0 0 6px; }
+.install-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }

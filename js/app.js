@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v190';
+const APP_VERSION = 'v191';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -578,6 +578,7 @@ async function loadData() {
     } catch (e) { console.warn('No se pudo restaurar la vista tras recargar:', e); }
 
     maybeShowDailyBrief();
+    maybeShowInstallPrompt();
     setupForceReloadListener();
 
   } catch (err) {
@@ -4033,6 +4034,59 @@ async function showDailyBriefModal() {
 // Se llama al final de cada carga completa de datos (loadData): tanto en la
 // primera vez que se abre la app ese día como después de la recarga de las
 // 07:30 en la pantalla fija.
+// ═══════════════════════════════════════
+//   INSTALAR LA APP (v191)
+//   Tras iniciar sesión, si el navegador permite instalarla y aún no lo está,
+//   se ofrece una vez. "Ahora no" lo oculta 7 días.
+// ═══════════════════════════════════════
+let installEvent = null;
+const INSTALL_DISMISS_KEY = 'rubencechef-install-dismissed';
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
+window.addEventListener('appinstalled', () => { installEvent = null; hideInstallPrompt(); });
+function isStandaloneApp() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+}
+function hideInstallPrompt() { const el = document.getElementById('installPrompt'); if (el) el.remove(); }
+function maybeShowInstallPrompt() {
+  if (isStandaloneApp()) return;
+  try {
+    const t = parseInt(localStorage.getItem(INSTALL_DISMISS_KEY) || '0', 10);
+    if (t && Date.now() - t < 7 * 24 * 3600 * 1000) return;
+  } catch (e) {}
+  // El navegador puede tardar unos segundos en avisar de que se puede instalar
+  let tries = 0;
+  const attempt = () => {
+    if (isStandaloneApp() || document.getElementById('installPrompt')) return;
+    if (!installEvent) { if (++tries < 8) setTimeout(attempt, 1000); return; }
+    const el = document.createElement('div');
+    el.id = 'installPrompt'; el.className = 'install-prompt';
+    el.innerHTML = `
+      <div class="install-title"><span class="material-symbols-outlined">install_mobile</span> Instala RubenceChef en tu dispositivo</div>
+      <p>Se abre más rápido, ocupa toda la pantalla y la tienes siempre a un toque desde tu pantalla de inicio, como cualquier otra app.</p>
+      <p>También puedes seguir usándola desde el navegador, pero instalada es más cómoda.</p>
+      <div class="install-actions">
+        <button class="btn-pill ghost" onclick="dismissInstallPrompt()">Ahora no</button>
+        <button class="btn-pill" onclick="doInstallApp()">Instalar</button>
+      </div>`;
+    document.body.appendChild(el);
+  };
+  setTimeout(attempt, 2000);
+}
+function dismissInstallPrompt() {
+  try { localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now())); } catch (e) {}
+  hideInstallPrompt();
+}
+async function doInstallApp() {
+  const ev = installEvent; hideInstallPrompt();
+  if (!ev) return;
+  try {
+    ev.prompt();
+    const choice = await ev.userChoice;
+    if (choice && choice.outcome !== 'accepted') dismissInstallPrompt();
+  } catch (e) { console.warn('No se pudo mostrar la instalación:', e); }
+  installEvent = null;
+}
+
 function maybeShowDailyBrief() {
   if (!isPastDailyBriefTime() || dailyBriefAlreadyShownToday()) return;
   try { localStorage.setItem('rubencechef-daily-brief-date', todayKey()); } catch (e) {}
