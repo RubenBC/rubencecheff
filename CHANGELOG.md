@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v196
+- **En la ficha del plato, al tocar un alérgeno sale de dónde viene** (producción, «marcado en el plato» o «Y lleva»), igual que en la pestaña Alérgenos de Utilidades.
+
 ## v195
 - **Nuevo apartado «Y lleva»** en los platos, para lo que lleva el plato y no es una producción (pan de aceite, tostas…). Es un texto libre, con sus **propios alérgenos** marcables, que se suman a los del plato. En la ficha sale debajo de «Se compone de», y solo si tiene algo escrito. Se edita en «Editar plato». Aparece también en el PDF y en el origen de los alérgenos de la pestaña Alérgenos.
 

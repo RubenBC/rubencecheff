@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v195';
+const APP_VERSION = 'v196';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -754,12 +754,12 @@ function clearSearch() {
 // ═══════════════════════════════════════
 //   ALÉRGENOS HELPERS
 // ═══════════════════════════════════════
-function renderAllergenBadges(allergens) {
+function renderAllergenBadges(allergens, rid) {
   if (!allergens || allergens.length === 0)
     return '<p style="font-size:13px; color:var(--text2);">Sin alérgenos declarados</p>';
   return `<div class="allergen-grid">${allergens.map(id => {
     const a = ALLERGENS.find(x => x.id === id);
-    return a ? `<div class="allergen-badge"><span class="allergen-emoji">${a.emoji}</span><span class="allergen-label">${a.label}</span></div>` : '';
+    return a ? `<div class="allergen-badge"${rid ? ` data-r="${escapeAttr(rid)}" data-a="${a.id}" style="cursor:help;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;"` : ''}><span class="allergen-emoji">${a.emoji}</span><span class="allergen-label">${a.label}</span></div>` : '';
   }).join('')}</div>`;
 }
 
@@ -1006,6 +1006,7 @@ function renderRecipeDetail() {
     </div>
     <div class="card">
       <div class="section-title"><span class="material-symbols-outlined">warning</span> Alérgenos</div>
+      <p style="font-size:12px; color:var(--text2); margin:-4px 0 8px;">Toca un alérgeno para ver de dónde viene.</p>
       ${(() => {
         // Suma de los alérgenos de todas las producciones del plato
         const prodAllergens = linkedProds.flatMap(p => p.allergens || []);
@@ -1014,7 +1015,7 @@ function renderRecipeDetail() {
         const lleva = r.extra_allergens || [];
         const all = [...new Set([...prodAllergens, ...manual, ...lleva])].filter(a => !excl.includes(a));
         const extra = manual.filter(x => !prodAllergens.includes(x) && !excl.includes(x));
-        return renderAllergenBadges(all) + (extra.length
+        return renderAllergenBadges(all, r.id) + (extra.length
           ? `<p style="font-size:12px; color:var(--text2); margin-top:8px;">Incluye ${extra.length === 1 ? 'un alérgeno marcado' : extra.length + ' alérgenos marcados'} a mano en el plato (no figura${extra.length === 1 ? '' : 'n'} en sus producciones).</p>` : '');
       })()}
     </div>
@@ -4237,23 +4238,22 @@ function showAlergTip(chip) {
   tip.style.left = left + 'px'; tip.style.top = top + 'px';
 }
 function initAlergTips() {
-  const box = document.getElementById('alergList');
-  if (!box || box._tips) return; box._tips = true;
-  const chipOf = e => e.target.closest && e.target.closest('.alerg-chip');
+  if (window._alergTipsInit) return; window._alergTipsInit = true;
+  const chipOf = e => e.target.closest && e.target.closest('[data-r][data-a]');
   const touched = () => Date.now() - alergLastTouch < 1500; // ratón "fantasma" que genera el táctil
   // Ratón
-  box.addEventListener('mouseover', e => { if (touched()) return; const c = chipOf(e); if (c) showAlergTip(c); });
-  box.addEventListener('mouseout',  e => { if (touched()) return; if (chipOf(e)) hideAlergTip(); });
+  document.addEventListener('mouseover', e => { if (touched()) return; const c = chipOf(e); if (c) showAlergTip(c); });
+  document.addEventListener('mouseout',  e => { if (touched()) return; if (chipOf(e)) hideAlergTip(); });
   // Táctil: basta un toque en el alérgeno; el globo se ve 4 s (o hasta tocar en otro sitio)
-  box.addEventListener('touchstart', e => { alergLastTouch = Date.now(); if (!chipOf(e)) hideAlergTip(); }, { passive: true });
-  box.addEventListener('click', e => {
+  document.addEventListener('touchstart', e => { if (chipOf(e)) alergLastTouch = Date.now(); else hideAlergTip(); }, { passive: true });
+  document.addEventListener('click', e => {
     const c = chipOf(e); if (!c) return;
     showAlergTip(c);
     if (touched()) alergTipHide = setTimeout(hideAlergTip, 4000);
   });
-  document.addEventListener('touchstart', e => { if (!(e.target.closest && e.target.closest('.alerg-chip'))) hideAlergTip(); }, { passive: true });
   window.addEventListener('scroll', () => { if (Date.now() - alergShownAt > 800) hideAlergTip(); }, { passive: true });
 }
+initAlergTips();
 function renderAlergList() {
   const box = document.getElementById('alergList');
   if (!box) return;
