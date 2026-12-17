@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v199
+- **La cabecera de las ventanas (título y ✕) se queda fija arriba** al desplazar listas largas, como el aviso de partidos y conciertos. Ya se puede cerrar sin volver arriba.
+
 ## v198
 - **Editor de plato: quitada la sección «Alérgenos marcados a mano».** Los alérgenos salen ahora de las producciones y de «Y lleva». Los que ya estaban marcados a mano en algunos platos se conservan y se siguen sumando en la ficha y en Alérgenos, pero ya no se editan desde la app.
 

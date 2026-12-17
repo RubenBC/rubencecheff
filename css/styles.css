@@ -281,6 +281,8 @@ body.dark .tag-sin-etiquetas { border-color: var(--outline); }
 .modal-sheet::before { content: ''; display: block; width: 32px; height: 4px; border-radius: 2px; background: var(--outline-light); margin: 0 auto 16px; }
 @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+/* v199: la cabecera del aviso (título y ✕) queda fija arriba al desplazar listas largas */
+.modal-header { position: sticky; top: -8px; z-index: 2; background: inherit; margin-top: -8px; padding: 8px 0; }
 .modal-title { font-size: 17px; font-weight: 800; color: var(--primary); }
 
 /* ── Diálogo de confirmación ── */
