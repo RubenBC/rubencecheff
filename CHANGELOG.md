@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v198
+- **Editor de plato: quitada la sección «Alérgenos marcados a mano».** Los alérgenos salen ahora de las producciones y de «Y lleva». Los que ya estaban marcados a mano en algunos platos se conservan y se siguen sumando en la ficha y en Alérgenos, pero ya no se editan desde la app.
+
 ## v197
 - **Los avisos de partidos y conciertos se pueden configurar hasta 90 días de antelación** (antes el máximo era 30). Se cambia en Admin → Partidos y conciertos → «Días de antelación».
 
