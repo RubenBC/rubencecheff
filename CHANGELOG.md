@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v197
+- **Los avisos de partidos y conciertos se pueden configurar hasta 90 días de antelación** (antes el máximo era 30). Se cambia en Admin → Partidos y conciertos → «Días de antelación».
+
 ## v196
 - **En la ficha del plato, al tocar un alérgeno sale de dónde viene** (producción, «marcado en el plato» o «Y lleva»), igual que en la pestaña Alérgenos de Utilidades.
 

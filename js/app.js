@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v196';
+const APP_VERSION = 'v197';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -2487,7 +2487,7 @@ function renderImportantDatesAdmin() {
         </button>
         <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text2);">
           Días de antelación
-          <input type="number" class="form-input" min="1" max="30" value="${eventsWindowDays}"
+          <input type="number" class="form-input" min="1" max="90" value="${eventsWindowDays}"
                  onchange="this.value = updateEventsWindowDays(this.value)" style="width:64px; padding:6px 8px;">
         </label>
       </div>
@@ -2576,10 +2576,10 @@ async function deleteImportantDate(id) {
   if (modal && modal.style.display === 'flex') renderEventsModalBody();
 }
 
-// Devuelve el valor aplicado (1-30) para que la casilla muestre lo que de verdad
-// se guarda (antes se podía escribir 50 y se guardaba 30 sin que se viera)
+// Devuelve el valor aplicado (1-90) para que la casilla muestre lo que de verdad
+// se guarda (antes se podía escribir 50 y se guardaba el máximo sin que se viera)
 function updateEventsWindowDays(value) {
-  const days = Math.max(1, Math.min(30, parseInt(value, 10) || 5));
+  const days = Math.max(1, Math.min(90, parseInt(value, 10) || 5));
   eventsWindowDays = days;
   renderEventsButton(); // se aplica al instante, sin esperar a guardar
   (async () => {
