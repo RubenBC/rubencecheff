@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v199';
+const APP_VERSION = 'v200';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -808,6 +808,14 @@ function initSortable(containerId, arr, rerender) {
   });
 }
 
+// v200: precio de carta del plato ("34 €", "8,50 €"); vacío si no tiene
+function fmtPrice(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '';
+  return n.toLocaleString('es-ES', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €';
+}
+
 function formatAmount(amount) {
   const num = Number(amount);
   if (!Number.isFinite(num)) return 0;
@@ -886,6 +894,7 @@ function renderRecipes() {
           ${tagChipsHtml(r)}
         </div>
         <h3>${escapeHtml(r.name)}</h3>
+        ${fmtPrice(r.price) ? `<div class="dish-price">${fmtPrice(r.price)}</div>` : ''}
         ${numProds > 0
           ? `<div class="recipe-card-footer"><span><span class="material-symbols-outlined">blender</span>${numProds} ${numProds === 1 ? 'producción' : 'producciones'}</span></div>`
           : r.no_productions ? '' // v174: marcado "sin producciones": sin aviso
@@ -989,6 +998,7 @@ function renderRecipeDetail() {
         ${tagChipsHtml(r)}
       </div>
       <h2 style="font-size:22px; margin-bottom:6px;">${escapeHtml(r.name)}</h2>
+      ${fmtPrice(r.price) ? `<div class="dish-price dish-price-lg">${fmtPrice(r.price)}</div>` : ''}
     </div>
     <div class="card">
       <div class="section-title"><span class="material-symbols-outlined">blender</span> Se compone de${linkedProds.length ? ` <span class="section-count">${linkedProds.length}</span>` : ''}</div>
@@ -1097,7 +1107,7 @@ function backTo(page) {
 // ═══════════════════════════════════════
 function openAddRecipe() {
   recipeEditorMode = 'add';
-  recipeEditorData = { id: Date.now().toString(), name: '', servings: 4, description: '', photo: '', plating: '', tags: [], ingredients: [], steps: [], no_productions: false };
+  recipeEditorData = { id: Date.now().toString(), name: '', servings: 4, description: '', photo: '', plating: '', tags: [], ingredients: [], steps: [], no_productions: false, price: null };
   recipeEditorBaseline = JSON.stringify(recipeEditorData);
   renderRecipeEditor();
   enterEditor('editorPage');
@@ -1158,6 +1168,10 @@ function renderRecipeEditor() {
       <div class="form-group">
         <div class="form-label">Nombre</div>
         <div class="form-input contenteditable-input" contenteditable="true" data-placeholder="Nombre del plato..." oninput="recipeEditorData.name=this.innerText.trim()">${escapeHtml(r.name)}</div>
+      </div>
+      <div class="form-group">
+        <div class="form-label">Precio en carta (€)</div>
+        <input class="form-input" type="text" inputmode="decimal" placeholder="Ej.: 15 o 8,50 (vacío si no tiene)" value="${r.price === null || r.price === undefined ? '' : escapeAttr(String(r.price).replace('.', ','))}" oninput="const v=this.value.trim().replace(',', '.'); recipeEditorData.price = v === '' || isNaN(Number(v)) ? null : Number(v);">
       </div>
       <div class="form-group">
         <div class="form-label">Etiquetas</div>

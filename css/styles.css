@@ -1437,3 +1437,7 @@ body.dark {
 /* v193 — Enlace discreto para cerrar sesión, al pie de cada pantalla */
 .app-logout { text-align: center; margin: 0 0 90px; }
 .app-logout button { background: none; border: none; color: var(--text2); opacity: .7; font-size: 12px; text-decoration: underline; cursor: pointer; font-family: inherit; padding: 6px 10px; }
+
+/* v200: precio de carta del plato */
+.dish-price { font-size: 14px; font-weight: 700; color: var(--primary); margin: 2px 0 4px; }
+.dish-price-lg { font-size: 18px; margin: 0 0 4px; }

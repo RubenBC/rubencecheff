@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v200
+- **Precio de carta en los platos.** Se ve en la tarjeta de la lista y en la ficha del plato, y se edita en el editor («Precio en carta (€)»). Los platos sin precio (menú infantil, otras cartas) no muestran nada.
+
 ## v199
 - **La cabecera de las ventanas (título y ✕) se queda fija arriba** al desplazar listas largas, como el aviso de partidos y conciertos. Ya se puede cerrar sin volver arriba.
 
