@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v205
+- **Etiqueta «Opción vegetariana».** Va en el grupo de dieta. Al filtrar por Vegetariano salen también los veganos y las opciones vegana y vegetariana.
+
 ## v204
 - **Filtro de etiquetas por grupos.** Las etiquetas del mismo grupo suman y las de grupos distintos se cruzan. Grupos: dieta (Carnes, Aves, Pescados, Vegetariano, Vegano, Opción vegana), tipo (Postres, Ensaladas, Sopas y salsas), servicio (Menú infantil, Room service) y estado (Nuevo en carta, Fuera de carta). Ej.: Vegano + Opción vegana = cualquiera de las dos; Vegano + Room service = veganos de room service.
 

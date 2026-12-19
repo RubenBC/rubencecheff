@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v204';
+const APP_VERSION = 'v205';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -1772,7 +1772,7 @@ function openEditProduction() {
 // Ej.: Vegano + Opción vegana = cualquiera de las dos; Vegano + Room service = veganos de room service.
 // Una etiqueta que no esté en la lista forma un grupo ella sola.
 const TAG_GROUPS = {
-  carnes: 'dieta', aves: 'dieta', pescados: 'dieta', vegetariano: 'dieta', vegano: 'dieta', 'opcion vegana': 'dieta',
+  carnes: 'dieta', aves: 'dieta', pescados: 'dieta', vegetariano: 'dieta', vegano: 'dieta', 'opcion vegana': 'dieta', 'opcion vegetariana': 'dieta',
   postres: 'tipo', ensaladas: 'tipo', 'sopas y salsas': 'tipo',
   'menu infantil': 'servicio', 'room service': 'servicio',
   'nuevo en carta': 'estado', 'fuera de carta': 'estado'
@@ -1788,9 +1788,9 @@ function itemHasTag(item, tagId) {
   const own = item.tags || [];
   if (own.includes(tagId)) return true;
   const t = tags.find(x => x.id === tagId);
+  // v205: Vegetariano muestra también los veganos, las opciones veganas y las opciones vegetarianas
   if (t && normalizeText(t.name) === 'vegetariano') {
-    const vegano = tags.find(x => normalizeText(x.name) === 'vegano');
-    return !!(vegano && own.includes(vegano.id));
+    return tags.some(x => ['vegano', 'opcion vegana', 'opcion vegetariana'].includes(normalizeText(x.name)) && own.includes(x.id));
   }
   // v203: filtrar por Vegano también muestra los platos con «Opción vegana»
   if (t && normalizeText(t.name) === 'vegano') {
