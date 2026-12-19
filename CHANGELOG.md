@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v202
+- **Ejemplo de «Y lleva» con paréntesis.** El texto de ayuda de la casilla ahora dice «Pan de aceite (gluten).», para recordar el formato.
+
 ## v201
 - **«Y lleva» dice de qué línea viene cada alérgeno.** Cada línea puede acabar con sus alérgenos entre paréntesis («Burrata (lácteos).»). En la ficha y en el PDF el paréntesis no se ve; al tocar un alérgeno sale «Y lleva: Burrata». Los alérgenos del plato siguen siendo los marcados en la casilla de «Y lleva». El editor avisa si algo marcado no tiene línea o al revés.
 

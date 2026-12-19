@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v201';
+const APP_VERSION = 'v202';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -1205,7 +1205,7 @@ function renderRecipeEditor() {
     <div class="card">
       <div class="section-title" style="margin-bottom:6px;"><span class="material-symbols-outlined">add_circle</span> Y lleva</div>
       <p style="font-size:12px; color:var(--text2); margin-bottom:10px; line-height:1.4;">Lo que lleva el plato y no es una producción (pan de aceite, tostas…). Solo se ve en la ficha si tiene algo escrito. Una cosa por línea y, al final, sus alérgenos entre paréntesis: «Burrata (lácteos).». El paréntesis no se ve en la ficha; sirve para decir de dónde viene cada alérgeno.</p>
-      <textarea class="form-textarea" rows="3" placeholder="Ej.: Pan de aceite" oninput="recipeEditorData.extra_text=this.value">${escapeHtml(r.extra_text || '')}</textarea>
+      <textarea class="form-textarea" rows="3" placeholder="Ej.: Pan de aceite (gluten)." oninput="recipeEditorData.extra_text=this.value">${escapeHtml(r.extra_text || '')}</textarea>
       <div class="form-label" style="margin:12px 0 8px;">Alérgenos de lo que lleva</div>
       ${renderAllergenSelector(r.extra_allergens || [], 'toggleRecipeExtraAllergen')}
       ${(() => {
