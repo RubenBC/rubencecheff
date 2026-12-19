@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v203';
+const APP_VERSION = 'v204';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -418,7 +418,7 @@ let eventsWindowDays     = 5; // se sobreescribe con el ajuste guardado en Supab
 let weights              = [];
 let brines               = [];
 let tags = []; // etiquetas: pueden llevarlas varias a la vez tanto platos como producciones
-let tagFilter = { recipes: [], productions: [] }; // v203: ids de las etiquetas activas en cada lista; el plato debe tenerlas todas
+let tagFilter = { recipes: [], productions: [] }; // ids de las etiquetas activas en cada lista (v204: ver matchesTagFilter)
 let customStations       = []; // emisoras de radio añadidas desde Admin (tabla radio_stations)
 let hiddenBuiltinStations = []; // ids de emisoras de serie que el admin ha borrado (tabla radio_hidden_builtin)
 let orderItems = [];        // filas de la tabla order_items (estado guardado)
@@ -880,7 +880,7 @@ function renderRecipes() {
   const q = normalizeText(raw); // sin tildes: "cesar" encuentra "César"
   const filtered = recipes.filter(r =>
     (!q || normalizeText(r.name).includes(q) || (r.tags || []).some(id => normalizeText(tags.find(t => t.id === id)?.name || '').includes(q))) &&
-    tagFilter.recipes.every(id => itemHasTag(r, id)) &&
+    matchesTagFilter(r, tagFilter.recipes) &&
     (showFueraCarta() || tagFilter.recipes.includes(TAG_FUERA_CARTA) || !(r.tags || []).includes(TAG_FUERA_CARTA))
   ).sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true }));
 
@@ -1566,7 +1566,7 @@ function renderProductions() {
   const q = normalizeText(raw);
   const filtered = productions.filter(p =>
     (!q || normalizeText(p.name).includes(q) || (p.tags || []).some(id => normalizeText(tags.find(t => t.id === id)?.name || '').includes(q))) &&
-    tagFilter.productions.every(id => itemHasTag(p, id))
+    matchesTagFilter(p, tagFilter.productions)
   ).sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true }));
 
   const list = document.getElementById('productionList');
@@ -1768,6 +1768,22 @@ function openEditProduction() {
 
 // v170 — ¿El plato/producción entra en el filtro de esa etiqueta? Lo vegano es también
 // vegetariano: el filtro "Vegetariano" incluye lo que solo lleva la etiqueta "Vegano".
+// v204: las etiquetas del mismo grupo suman (basta una) y los grupos se cruzan (hacen falta todos).
+// Ej.: Vegano + Opción vegana = cualquiera de las dos; Vegano + Room service = veganos de room service.
+// Una etiqueta que no esté en la lista forma un grupo ella sola.
+const TAG_GROUPS = {
+  carnes: 'dieta', aves: 'dieta', pescados: 'dieta', vegetariano: 'dieta', vegano: 'dieta', 'opcion vegana': 'dieta',
+  postres: 'tipo', ensaladas: 'tipo', 'sopas y salsas': 'tipo',
+  'menu infantil': 'servicio', 'room service': 'servicio',
+  'nuevo en carta': 'estado', 'fuera de carta': 'estado'
+};
+function tagGroupOf(id) { const t = tags.find(x => x.id === id); return (t && TAG_GROUPS[normalizeText(t.name)]) || ('t:' + id); }
+function matchesTagFilter(item, ids) {
+  const groups = {};
+  ids.forEach(id => { (groups[tagGroupOf(id)] = groups[tagGroupOf(id)] || []).push(id); });
+  return Object.values(groups).every(g => g.some(id => itemHasTag(item, id)));
+}
+
 function itemHasTag(item, tagId) {
   const own = item.tags || [];
   if (own.includes(tagId)) return true;
@@ -1860,7 +1876,7 @@ function dietStripeAttr(r) {
 }
 
 // Fila de chips para filtrar una lista (Platos o Producción). v203: se pueden
-// activar varias a la vez y salen los que tienen todas; tocar una activa la quita. Si no hay
+// activar varias a la vez (v204: ver matchesTagFilter); tocar una activa la quita. Si no hay
 // ninguna etiqueta creada todavía, no pinta nada.
 function renderTagFilterRow(page) {
   if (tags.length === 0) return '';
