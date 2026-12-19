@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v202';
+const APP_VERSION = 'v203';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -418,7 +418,7 @@ let eventsWindowDays     = 5; // se sobreescribe con el ajuste guardado en Supab
 let weights              = [];
 let brines               = [];
 let tags = []; // etiquetas: pueden llevarlas varias a la vez tanto platos como producciones
-let tagFilter = { recipes: null, productions: null }; // id de la etiqueta por la que se está filtrando cada lista, o null
+let tagFilter = { recipes: [], productions: [] }; // v203: ids de las etiquetas activas en cada lista; el plato debe tenerlas todas
 let customStations       = []; // emisoras de radio añadidas desde Admin (tabla radio_stations)
 let hiddenBuiltinStations = []; // ids de emisoras de serie que el admin ha borrado (tabla radio_hidden_builtin)
 let orderItems = [];        // filas de la tabla order_items (estado guardado)
@@ -880,8 +880,8 @@ function renderRecipes() {
   const q = normalizeText(raw); // sin tildes: "cesar" encuentra "César"
   const filtered = recipes.filter(r =>
     (!q || normalizeText(r.name).includes(q) || (r.tags || []).some(id => normalizeText(tags.find(t => t.id === id)?.name || '').includes(q))) &&
-    (!tagFilter.recipes || itemHasTag(r, tagFilter.recipes)) &&
-    (showFueraCarta() || tagFilter.recipes === TAG_FUERA_CARTA || !(r.tags || []).includes(TAG_FUERA_CARTA))
+    tagFilter.recipes.every(id => itemHasTag(r, id)) &&
+    (showFueraCarta() || tagFilter.recipes.includes(TAG_FUERA_CARTA) || !(r.tags || []).includes(TAG_FUERA_CARTA))
   ).sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true }));
 
   const list = document.getElementById('recipeList');
@@ -1566,7 +1566,7 @@ function renderProductions() {
   const q = normalizeText(raw);
   const filtered = productions.filter(p =>
     (!q || normalizeText(p.name).includes(q) || (p.tags || []).some(id => normalizeText(tags.find(t => t.id === id)?.name || '').includes(q))) &&
-    (!tagFilter.productions || itemHasTag(p, tagFilter.productions))
+    tagFilter.productions.every(id => itemHasTag(p, id))
   ).sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true }));
 
   const list = document.getElementById('productionList');
@@ -1776,6 +1776,11 @@ function itemHasTag(item, tagId) {
     const vegano = tags.find(x => normalizeText(x.name) === 'vegano');
     return !!(vegano && own.includes(vegano.id));
   }
+  // v203: filtrar por Vegano también muestra los platos con «Opción vegana»
+  if (t && normalizeText(t.name) === 'vegano') {
+    const opc = tags.find(x => normalizeText(x.name) === 'opcion vegana');
+    return !!(opc && own.includes(opc.id));
+  }
   return false;
 }
 
@@ -1854,18 +1859,19 @@ function dietStripeAttr(r) {
   return ` data-diet="1" style="--diet-stripe:linear-gradient(to bottom, ${stops.join(', ')})"`;
 }
 
-// Fila de chips para filtrar una lista (Platos o Producción) por una sola
-// etiqueta a la vez; tocar la que ya está activa la quita. Si no hay
+// Fila de chips para filtrar una lista (Platos o Producción). v203: se pueden
+// activar varias a la vez y salen los que tienen todas; tocar una activa la quita. Si no hay
 // ninguna etiqueta creada todavía, no pinta nada.
 function renderTagFilterRow(page) {
   if (tags.length === 0) return '';
   const active = tagFilter[page];
   return `<div class="chips-row" style="margin-bottom:12px;">
-    ${tags.map(t => `<button type="button" class="chip ${active === t.id ? 'active' : ''}" onclick="setTagFilter('${page}','${t.id}')">${escapeHtml(t.name)}</button>`).join('')}
+    ${tags.map(t => `<button type="button" class="chip ${active.includes(t.id) ? 'active' : ''}" onclick="setTagFilter('${page}','${t.id}')">${escapeHtml(t.name)}</button>`).join('')}
   </div>`;
 }
 function setTagFilter(page, id) {
-  tagFilter[page] = tagFilter[page] === id ? null : id;
+  const a = tagFilter[page];
+  tagFilter[page] = a.includes(id) ? a.filter(x => x !== id) : [...a, id];
   if (page === 'recipes') renderRecipes(); else renderProductions();
 }
 
@@ -2288,7 +2294,7 @@ function showAuthGate(msg) {
   const btn = document.getElementById('gateBtn'); if (btn) { btn.disabled = false; btn.textContent = 'Entrar'; }
   // Sin datos de la sesión anterior detrás de la pantalla
   recipes = []; productions = []; recipeProductions = []; comments = []; weights = []; brines = [];
-  tags = []; tagFilter = { recipes: null, productions: null }; importantDates = []; orderItems = []; customStations = []; isAdmin = false;
+  tags = []; tagFilter = { recipes: [], productions: [] }; importantDates = []; orderItems = []; customStations = []; isAdmin = false;
   melodies = []; melodyDefaultId = '1'; melodyTonesLoaded = new Set(); midiEdit = null; midiStopPreview(); applyMelodyOptions();
   setAdminIndicator(false);
   ['adminAddRecipeRow', 'adminAddProductionRow', 'addWeightBtn', 'addBrineBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });

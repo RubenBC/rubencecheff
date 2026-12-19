@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v203
+- **Filtro por varias etiquetas.** En Platos y en Producción se pueden activar varias etiquetas a la vez: salen los que tienen todas (por ejemplo, Vegano + Room service).
+- **Vegano incluye «Opción vegana».** Al filtrar por Vegano salen también los platos que son veganos quitando un ingrediente, con su etiqueta a la vista.
+
 ## v202
 - **Ejemplo de «Y lleva» con paréntesis.** El texto de ayuda de la casilla ahora dice «Pan de aceite (gluten).», para recordar el formato.
 
