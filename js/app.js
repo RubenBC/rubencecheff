@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v200';
+const APP_VERSION = 'v201';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -763,6 +763,22 @@ function renderAllergenBadges(allergens, rid) {
   }).join('')}</div>`;
 }
 
+// v201: en «Y lleva», cada línea puede terminar con sus alérgenos entre paréntesis,
+// p. ej. «Burrata (lácteos).». La ficha y el PDF no muestran ese paréntesis, y al
+// tocar un alérgeno se dice de qué línea viene. Los alérgenos del plato siguen
+// saliendo de la casilla de alérgenos de «Y lleva» (extra_allergens), como antes.
+function _normAlerg(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+function parseLlevaLine(line) {
+  const m = line.match(/\s*\(([^()]*)\)(\s*\.?)\s*$/);
+  if (!m) return { text: line, al: [] };
+  const toks = m[1].split(/\s*,\s*|\s+y\s+/).map(_normAlerg).filter(Boolean);
+  const ids = toks.map(t => (ALLERGENS.find(a => _normAlerg(a.label) === t || a.id === t) || {}).id);
+  if (!toks.length || ids.some(x => !x)) return { text: line, al: [] };
+  return { text: line.slice(0, m.index) + m[2].trim(), al: ids };
+}
+function llevaLines(r) { return String((r && r.extra_text) || '').split('\n').filter(l => l.trim()).map(parseLlevaLine); }
+function llevaDisplay(r) { return llevaLines(r).map(x => x.text).join('\n'); }
+
 function renderAllergenSelector(selectedIds, onToggleFn) {
   return `<div class="allergen-selector">${ALLERGENS.map(a => `
     <div class="allergen-option ${selectedIds.includes(a.id) ? 'selected' : ''}" onclick="${onToggleFn}('${a.id}')">
@@ -1006,7 +1022,7 @@ function renderRecipeDetail() {
     </div>
     ${(r.extra_text || '').trim() ? `<div class="card">
       <div class="section-title"><span class="material-symbols-outlined">add_circle</span> Y lleva</div>
-      <p style="font-size:14px; line-height:1.6; white-space:pre-line;">${escapeHtml(r.extra_text)}</p>
+      <p style="font-size:14px; line-height:1.6; white-space:pre-line;">${escapeHtml(llevaDisplay(r))}</p>
     </div>` : ''}
     <div class="card">
       <div class="section-title"><span class="material-symbols-outlined">restaurant</span> Descripción</div>
@@ -1188,10 +1204,17 @@ function renderRecipeEditor() {
     </div>
     <div class="card">
       <div class="section-title" style="margin-bottom:6px;"><span class="material-symbols-outlined">add_circle</span> Y lleva</div>
-      <p style="font-size:12px; color:var(--text2); margin-bottom:10px; line-height:1.4;">Lo que lleva el plato y no es una producción (pan de aceite, tostas…). Solo se ve en la ficha si tiene algo escrito.</p>
+      <p style="font-size:12px; color:var(--text2); margin-bottom:10px; line-height:1.4;">Lo que lleva el plato y no es una producción (pan de aceite, tostas…). Solo se ve en la ficha si tiene algo escrito. Una cosa por línea y, al final, sus alérgenos entre paréntesis: «Burrata (lácteos).». El paréntesis no se ve en la ficha; sirve para decir de dónde viene cada alérgeno.</p>
       <textarea class="form-textarea" rows="3" placeholder="Ej.: Pan de aceite" oninput="recipeEditorData.extra_text=this.value">${escapeHtml(r.extra_text || '')}</textarea>
       <div class="form-label" style="margin:12px 0 8px;">Alérgenos de lo que lleva</div>
       ${renderAllergenSelector(r.extra_allergens || [], 'toggleRecipeExtraAllergen')}
+      ${(() => {
+        const tagged = new Set(llevaLines(r).flatMap(x => x.al));
+        const sel = r.extra_allergens || [];
+        const sinLinea = sel.filter(a => !tagged.has(a)), sinMarcar = [...tagged].filter(a => !sel.includes(a));
+        const lab = ids => ids.map(id => (ALLERGENS.find(a => a.id === id) || {}).label || id).join(', ');
+        return (sinLinea.length || sinMarcar.length) ? `<p style="font-size:12px; color:var(--danger, #c0392b); margin-top:8px; line-height:1.4;">${sinLinea.length ? `Marcado sin línea que lo explique: ${escapeHtml(lab(sinLinea))}. ` : ''}${sinMarcar.length ? `En un paréntesis pero sin marcar arriba (no cuenta como alérgeno del plato): ${escapeHtml(lab(sinMarcar))}.` : ''}</p>` : '';
+      })()}
     </div>`;
 }
 
@@ -3364,7 +3387,7 @@ async function exportRecetarioPDF() {
         });
       }
 
-      if (kind === 'recipe' && (it.extra_text || '').trim()) { heading('Y lleva'); para(it.extra_text, 10.5, 'normal', TEXT, 1); }
+      if (kind === 'recipe' && (it.extra_text || '').trim()) { heading('Y lleva'); para(llevaDisplay(it), 10.5, 'normal', TEXT, 1); }
       // Emplatado
       if (kind === 'recipe' && it.plating) { heading('Descripción'); para(it.plating, 10.5, 'normal', TEXT, 1); }
 
@@ -4227,7 +4250,10 @@ function alergOrigen(rid, aid) {
     .map(rp => productions.find(p => p.id === rp.production_id))
     .filter(p => p && (p.allergens || []).includes(aid)).map(p => p.name);
   if ((r.allergens || []).includes(aid)) out.push('Marcado en el plato');
-  if ((r.extra_allergens || []).includes(aid)) out.push('Y lleva (no es producción)');
+  if ((r.extra_allergens || []).includes(aid)) {
+    const ls = llevaLines(r).filter(x => x.al.includes(aid)).map(x => 'Y lleva: ' + x.text.replace(/\.\s*$/, ''));
+    if (ls.length) out.push(...ls); else out.push('Y lleva (no es producción)');
+  }
   return out;
 }
 let alergTipTimer = null, alergTipHide = null, alergLastTouch = 0, alergShownAt = 0;
