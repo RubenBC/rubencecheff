@@ -4,6 +4,12 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v206
+- **Buscador nuevo.** Busca en el nombre, las etiquetas, la descripción, «Y lleva», las producciones y sus ingredientes. Las palabras valen en cualquier orden («angus burger»). Primero salen los que lo tienen en el nombre.
+- **«sin …» en el buscador.** «sin gluten», «sin lácteos», «sin frutos secos»… quitan los platos con ese alérgeno; «sin cebolla» quita los que la nombran. Se pueden combinar («sin gluten sin lácteos ensalada»).
+- **Erratas.** Si no sale nada, prueba con palabras parecidas («hamburgesa»).
+- **Por qué sale.** Si un plato sale por algo que no está en su nombre, la tarjeta lo dice en pequeño («Encontrado en: ingrediente»).
+
 ## v205
 - **Etiqueta «Opción vegetariana».** Va en el grupo de dieta. Al filtrar por Vegetariano salen también los veganos y las opciones vegana y vegetariana.
 

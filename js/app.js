@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v205';
+const APP_VERSION = 'v206';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -688,8 +688,12 @@ function renderSearchDropdown(q, raw) {
   if (!dd) return;
   if (!q) { dd.style.display = 'none'; dd.innerHTML = ''; return; }
 
-  const matchedRecipes = recipes.filter(r => normalizeText(r.name).includes(q));
-  const matchedProds   = productions.filter(p => normalizeText(p.name).includes(q));
+  // v206: mismo motor que las listas; los fuera de carta solo si se muestran
+  const rh = searchItems(recipes, raw || q, recipeSearchFields, recipeAllergens) || new Map();
+  const ph = searchItems(productions, raw || q, prodSearchFields, p => p.allergens || []) || new Map();
+  const matchedRecipes = recipes.filter(r => rh.has(r.id) && (showFueraCarta() || !(r.tags || []).includes(TAG_FUERA_CARTA)))
+    .sort((a, b) => rh.get(b.id).score - rh.get(a.id).score).slice(0, 12);
+  const matchedProds = productions.filter(p => ph.has(p.id)).sort((a, b) => ph.get(b.id).score - ph.get(a.id).score).slice(0, 12);
 
   if (matchedRecipes.length === 0 && matchedProds.length === 0) {
     dd.innerHTML = `<div class="search-dropdown-empty">Sin resultados para &ldquo;${escapeHtml(raw || q)}&rdquo;</div>`;
@@ -874,15 +878,115 @@ function renderRecipeSkeletons(n = 4) {
   list.innerHTML = card.repeat(n);
 }
 
+// ═══════════════════════════════════════
+//   v206 — MOTOR DE BÚSQUEDA
+// ═══════════════════════════════════════
+// - Busca en nombre, etiquetas, descripción, «Y lleva», producciones e ingredientes.
+// - Cada palabra tiene que aparecer en algún sitio, en cualquier orden.
+// - «sin gluten», «sin lácteos»… quitan los platos con ese alérgeno; «sin cebolla», los que la nombran.
+// - Si no sale nada, prueba con erratas pequeñas (una o dos letras).
+const SEARCH_STOP = new Set(['de', 'del', 'con', 'y', 'e', 'la', 'el', 'los', 'las', 'a', 'al', 'en', 'un', 'una', 'para', 'o']);
+const SEARCH_ALERG_ALIAS = {
+  gluten: 'gluten', trigo: 'gluten', crustaceos: 'crustaceos', crustaceo: 'crustaceos', marisco: 'crustaceos',
+  huevo: 'huevo', huevos: 'huevo', pescado: 'pescado', pescados: 'pescado', cacahuete: 'cacahuetes', cacahuetes: 'cacahuetes',
+  soja: 'soja', lacteos: 'lacteos', lacteo: 'lacteos', leche: 'lacteos', lactosa: 'lacteos',
+  'frutos secos': 'frutoscas', 'frutos de cascara': 'frutoscas', apio: 'apio', mostaza: 'mostaza',
+  sesamo: 'sesamo', sulfitos: 'sulfitos', sulfito: 'sulfitos', altramuces: 'altramuces', altramuz: 'altramuces',
+  moluscos: 'moluscos', molusco: 'moluscos'
+};
+function parseSearchQuery(raw) {
+  let q = normalizeText(raw);
+  const sin = [], not = [];
+  // primero los de dos o tres palabras («frutos secos», «frutos de cascara»)
+  const aliases = Object.keys(SEARCH_ALERG_ALIAS).sort((a, b) => b.length - a.length);
+  // «sin X» puede repetirse («sin gluten sin lacteos»): se trata uno a uno
+  let out = '', m;
+  while ((m = q.match(/(^|\s)sin\s+(\S.*)$/))) {
+    out += ' ' + q.slice(0, m.index);
+    const rest = m[2];
+    const hit = aliases.find(a => rest === a || rest.startsWith(a + ' '));
+    let used;
+    if (hit) { sin.push(SEARCH_ALERG_ALIAS[hit]); used = hit.length; }
+    else { const w = rest.split(' ')[0]; not.push(w); used = w.length; } // «sin cebolla»
+    q = rest.slice(used);
+  }
+  q = out + ' ' + q;
+  const words = q.split(' ').filter(w => w && !SEARCH_STOP.has(w));
+  return { words, sin, not };
+}
+function _lev(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return dp[a.length][b.length];
+}
+function _wordHit(word, text, fuzzy) {
+  if (text.includes(word)) return true;
+  if (!fuzzy || word.length < 4) return false;
+  const max = word.length >= 7 ? 2 : 1;
+  return text.split(/[^a-z0-9]+/).some(t => t.length >= 3 && _lev(word, t) <= max);
+}
+// Campos de un plato con su peso y su nombre para «por qué sale»
+function recipeSearchFields(r) {
+  const links = recipeProductions.filter(rp => rp.recipe_id === r.id).map(rp => productions.find(p => p.id === rp.production_id)).filter(Boolean);
+  return [
+    { w: 10, label: null, text: normalizeText(r.name) },
+    { w: 6, label: 'etiqueta', text: normalizeText((r.tags || []).map(id => (tags.find(t => t.id === id) || {}).name || '').join(' | ')) },
+    { w: 3, label: 'descripción', text: normalizeText(r.plating) },
+    { w: 3, label: 'y lleva', text: normalizeText(llevaDisplay(r)) },
+    { w: 2, label: 'producción', text: normalizeText(links.map(p => p.name).join(' | ')) },
+    { w: 1, label: 'ingrediente', text: normalizeText(links.flatMap(p => (p.ingredients || []).map(i => i.name)).join(' | ')) }
+  ];
+}
+function prodSearchFields(p) {
+  return [
+    { w: 10, label: null, text: normalizeText(p.name) },
+    { w: 6, label: 'etiqueta', text: normalizeText((p.tags || []).map(id => (tags.find(t => t.id === id) || {}).name || '').join(' | ')) },
+    { w: 3, label: 'descripción', text: normalizeText(p.description) },
+    { w: 1, label: 'ingrediente', text: normalizeText((p.ingredients || []).map(i => i.name).join(' | ')) }
+  ];
+}
+// Devuelve null si no hay búsqueda; si no, un Map id → { score, why }
+function searchItems(items, raw, fieldsFn, allergensFn) {
+  const { words, sin, not } = parseSearchQuery(raw);
+  if (!words.length && !sin.length && !not.length) return null;
+  const run = fuzzy => {
+    const out = new Map();
+    items.forEach(it => {
+      if (sin.length && allergensFn) { const al = allergensFn(it); if (sin.some(a => al.includes(a))) return; }
+      const fields = fieldsFn(it);
+      if (not.some(w => fields.some(f => f.text.includes(w)))) return;
+      let score = 0; const why = [];
+      for (const w of words) {
+        const f = fields.find(f => _wordHit(w, f.text, fuzzy));
+        if (!f) return;
+        score += f.w;
+        if (f.label && !why.includes(f.label)) why.push(f.label);
+      }
+      out.set(it.id, { score, why: fields[0].text && words.every(w => _wordHit(w, fields[0].text, fuzzy)) ? [] : why });
+    });
+    return out;
+  };
+  const exact = run(false);
+  return exact.size || !words.length ? exact : run(true);
+}
+function searchWhyHtml(hit) {
+  if (!hit || !hit.why.length) return '';
+  return `<div class="search-why">Encontrado en: ${escapeHtml(hit.why.join(', '))}</div>`;
+}
+
 function renderRecipes() {
   const si = document.getElementById('searchInput');
   const raw = (si ? (si.innerText || '') : '').trim();
-  const q = normalizeText(raw); // sin tildes: "cesar" encuentra "César"
+  const hits = searchItems(recipes, raw, recipeSearchFields, recipeAllergens); // v206
+  const byName = (a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true });
   const filtered = recipes.filter(r =>
-    (!q || normalizeText(r.name).includes(q) || (r.tags || []).some(id => normalizeText(tags.find(t => t.id === id)?.name || '').includes(q))) &&
+    (!hits || hits.has(r.id)) &&
     matchesTagFilter(r, tagFilter.recipes) &&
     (showFueraCarta() || tagFilter.recipes.includes(TAG_FUERA_CARTA) || !(r.tags || []).includes(TAG_FUERA_CARTA))
-  ).sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true }));
+  ).sort((a, b) => hits ? (hits.get(b.id).score - hits.get(a.id).score) || byName(a, b) : byName(a, b));
 
   const list = document.getElementById('recipeList');
   if (!list) return;
@@ -911,6 +1015,7 @@ function renderRecipes() {
         </div>
         <h3>${escapeHtml(r.name)}</h3>
         ${fmtPrice(r.price) ? `<div class="dish-price">${fmtPrice(r.price)}</div>` : ''}
+        ${hits ? searchWhyHtml(hits.get(r.id)) : ''}
         ${numProds > 0
           ? `<div class="recipe-card-footer"><span><span class="material-symbols-outlined">blender</span>${numProds} ${numProds === 1 ? 'producción' : 'producciones'}</span></div>`
           : r.no_productions ? '' // v174: marcado "sin producciones": sin aviso
@@ -1563,11 +1668,12 @@ async function saveLinkRecipes() {
 function renderProductions() {
   const si = document.getElementById('searchInput');
   const raw = (si ? (si.innerText || '') : '').trim();
-  const q = normalizeText(raw);
+  const hits = searchItems(productions, raw, prodSearchFields, p => p.allergens || []); // v206
+  const byName = (a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true });
   const filtered = productions.filter(p =>
-    (!q || normalizeText(p.name).includes(q) || (p.tags || []).some(id => normalizeText(tags.find(t => t.id === id)?.name || '').includes(q))) &&
+    (!hits || hits.has(p.id)) &&
     matchesTagFilter(p, tagFilter.productions)
-  ).sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true }));
+  ).sort((a, b) => hits ? (hits.get(b.id).score - hits.get(a.id).score) || byName(a, b) : byName(a, b));
 
   const list = document.getElementById('productionList');
   if (!list) return;

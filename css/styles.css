@@ -1440,4 +1440,5 @@ body.dark {
 
 /* v200: precio de carta del plato */
 .dish-price { font-size: 14px; font-weight: 700; color: var(--primary); margin: 2px 0 4px; }
+.search-why { font-size: 11px; color: var(--text2); margin: 0 0 4px; font-style: italic; }
 .dish-price-lg { font-size: 18px; margin: 0 0 4px; }
