@@ -157,7 +157,6 @@
   let customMelodyIds = new Set();
   let defaultMelodyId = '1';
   const effDefault = () => defaultMelodyId;
-  let _lastCustom = [], _lastDefId = '1';
   // El desplegable arranca ya con las 3 de serie (sin esperar a app.js), para que nunca se
   // quede vacío aunque la llamada de más abajo llegue antes de que este archivo esté listo.
   { const sel0 = document.getElementById('timerMelodySelect'); if (sel0 && !sel0.innerHTML) sel0.innerHTML = BUILTIN_MELODIES.map(m => `<option value="${m.id}">${m.id === '1' ? '★ ' : ''}${m.name}</option>`).join(''); }
@@ -166,7 +165,6 @@
   // haya guardadas) y cuál es la predeterminada para un timer/alarma nuevos.
   let _melodyOptionsReady = false; // false = lo que hay en el <select> es solo el arranque de emergencia, no una elección real
   window.setMelodyOptions = function (customList, defaultId) {
-    _lastCustom = customList || []; _lastDefId = defaultId;
     customMelodyIds = new Set((customList || []).map(m => m.id));
     defaultMelodyId = (defaultId && (TONES[defaultId] || customMelodyIds.has(defaultId))) ? defaultId : '1';
     const sel = $('timerMelodySelect');

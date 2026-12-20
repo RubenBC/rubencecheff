@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v217';
+const APP_VERSION = 'v218';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -832,7 +832,6 @@ function llevaDisplay(r) { return llevaLines(r).map(x => x.text).join('\n'); }
 function recipeWeights(r) {
   return (r && Array.isArray(r.weight_ids) ? r.weight_ids : []).map(id => weights.find(w => w.id === id)).filter(Boolean);
 }
-function weightLabel(w) { return `${w.name} ${w.grams} g${w.notes ? ' (' + w.notes.toLowerCase() + ')' : ''}`; }
 function toggleRecipeWeight(id) {
   const a = Array.isArray(recipeEditorData.weight_ids) ? recipeEditorData.weight_ids.slice() : [];
   const i = a.indexOf(id);
@@ -1104,7 +1103,6 @@ function renderRecipes() {
     return `
     <div class="recipe-card"${dietStripeAttr(r)} onclick="showRecipeDetail('${r.id}')">
       ${(r.tags || []).includes(TAG_FUERA_CARTA) ? '<span class="lazo-negro" title="Fuera de carta"><svg viewBox="0 0 24 24" width="27" height="27" fill="#fff" aria-hidden="true"><path d="M12 2c-2.8 0-5 2.1-5 4.8 0 2 1.1 3.5 2.6 5.2L6.4 20.2c-.2.6.5 1.1 1 .7L12 18l4.6 2.9c.5.4 1.2-.1 1-.7l-3.2-8.2c1.5-1.7 2.6-3.2 2.6-5.2C17 4.1 14.8 2 12 2zm0 2c1.6 0 3 1.1 3 2.8 0 1.2-.8 2.3-2 3.7l-1 1.2-1-1.2C9.8 9.100 9 8 9 6.800 9 5.100 10.400 4 12 4z"/></svg></span>' : ''}
-      ${(r.tags || []).includes(TAG_NUEVO_CARTA) ? '<span class="estrella-nueva" title="Nuevo en carta"><svg viewBox="0 0 24 24" width="27" height="27" fill="#fff" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.200 5.900 20.600l1.400-6.800L2.200 9.100l6.900-.8z"/></svg></span>' : ''}
       ${r.photo
         ? `<img class="recipe-card-img" src="${escapeAttr(r.photo_thumb || r.photo)}" alt="${escapeAttr(r.name)}" loading="lazy" decoding="async" onload="this.classList.add('loaded')">`
         : `<img class="recipe-card-img no-photo" src="${NO_PHOTO_IMG}" alt="Foto próximamente" loading="lazy" decoding="async" onload="this.classList.add('loaded')">`}
@@ -2081,10 +2079,9 @@ function openEditProduction() {
 // Ej.: Vegano + Opción vegana = cualquiera de las dos; Vegano + Room service = veganos de room service.
 // Una etiqueta que no esté en la lista forma un grupo ella sola.
 const TAG_GROUPS = {
-  carnes: 'dieta', aves: 'dieta', pescados: 'dieta', vegetariano: 'dieta', vegano: 'dieta', 'opcion vegana': 'dieta', 'opcion vegetariana': 'dieta',
-  postres: 'tipo', ensaladas: 'tipo', 'sopas y salsas': 'tipo',
+  vegetariano: 'dieta', vegano: 'dieta', 'opcion vegana': 'dieta', 'opcion vegetariana': 'dieta',
   'menu infantil': 'servicio', 'room service': 'servicio',
-  'nuevo en carta': 'estado', 'fuera de carta': 'estado'
+  'fuera de carta': 'estado'
 };
 function tagGroupOf(id) { const t = tags.find(x => x.id === id); return (t && TAG_GROUPS[normalizeText(t.name)]) || ('t:' + id); }
 function matchesTagFilter(item, ids) {
@@ -2182,8 +2179,7 @@ function itemTagIds(it) {
   const own = (it.tags || []).filter(id => id !== TAG_NO_EMB);
   return isRecipe(it) && pregRisksOf(it).length ? [...own, TAG_NO_EMB] : own;
 }
-const TAG_NUEVO_CARTA = 'tag-nuevo-carta'; // v179 — estrella verde: plato que entra en la carta
-const DIET_STRIPES = { carnes: 'carnes', aves: 'aves', pescados: 'pescados', vegetariano: 'veget', vegano: 'vegano', postres: 'postres' };
+const DIET_STRIPES = { vegetariano: 'veget', vegano: 'vegano' }; // v218: solo quedan estas etiquetas de dieta
 function dietStripeAttr(r) {
   const keys = (r.tags || []).map(id => tags.find(t => t.id === id)).filter(Boolean)
     .map(t => DIET_STRIPES[normalizeText(t.name)]).filter(Boolean);
@@ -2225,7 +2221,7 @@ function tagChipsHtml(item, size) {
 // Selector de etiquetas, compartido entre el editor de recetas y el de
 // producciones: una fila de chips, tocar una la marca o la desmarca.
 // v208: etiquetas que solo tienen sentido en platos (no se ofrecen en producciones salvo que ya estén puestas)
-const DISH_ONLY_TAGS = new Set(['no apto embarazo', 'opcion vegana', 'opcion vegetariana', 'fuera de carta', 'nuevo en carta', 'room service', 'menu infantil']);
+const DISH_ONLY_TAGS = new Set(['no apto embarazo', 'opcion vegana', 'opcion vegetariana', 'fuera de carta', 'room service', 'menu infantil']);
 function tagsForPage(page, selected) {
   if (page !== 'productions') return tags;
   return tags.filter(t => !DISH_ONLY_TAGS.has(normalizeText(t.name)) || (selected || []).includes(t.id));

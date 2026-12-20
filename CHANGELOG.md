@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v218
+- **Limpieza.** Quitado lo que dejó de usarse al borrar etiquetas: la estrella verde de «Nuevo en carta», las franjas de color de Carnes, Aves, Pescados y Postres (siguen las de Vegetariano y Vegano), los grupos de filtro de esas etiquetas y una función y dos variables sin uso. Sin cambios visibles.
+
 ## v217
 - **Recuadro «Embarazo» solo si hay riesgo.** Los platos y producciones sin riesgos en embarazo ya no muestran el recuadro ni el mensaje «Sin riesgos conocidos»: si no pone nada, es apto.
 

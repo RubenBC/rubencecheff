@@ -1371,16 +1371,10 @@ body.dark { --prod: #5FD0C0; --prod-container: #12332F; }
 .app-credit { text-align: center; font-size: 11px; color: var(--text2); opacity: .6; margin: 28px 0 8px; letter-spacing: .2px; }
 .auth-card .app-credit { margin: 18px 0 0; }
 
-/* v172 — PRUEBA: franja de color a la izquierda de los platos según su etiqueta (Carnes, Aves,
-   Pescados, Vegetariano, Vegano, Postres). Para quitarla: borrar este bloque y dietStripeAttr en app.js. */
-:root {
-  --stripe-carnes: #E5484D; --stripe-aves: #F2B500; --stripe-pescados: #2F7DE1;
-  --stripe-veget: #7CC46F; --stripe-vegano: #1E9E5A; --stripe-postres: #E0609E;
-}
-body.dark {
-  --stripe-carnes: #FF6B6B; --stripe-aves: #FFC93C; --stripe-pescados: #5AA2FF;
-  --stripe-veget: #8FD98A; --stripe-vegano: #36C27A; --stripe-postres: #FF7DB8;
-}
+/* v172 — franja de color a la izquierda de los platos según su etiqueta de dieta
+   (v218: solo Vegetariano y Vegano). Para quitarla: borrar este bloque y dietStripeAttr en app.js. */
+:root { --stripe-veget: #7CC46F; --stripe-vegano: #1E9E5A; }
+body.dark { --stripe-veget: #8FD98A; --stripe-vegano: #36C27A; }
 .recipe-card[data-diet] { position: relative; overflow: hidden; }
 .recipe-card[data-diet]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--diet-stripe); z-index: 2; pointer-events: none; }
 
@@ -1396,8 +1390,6 @@ body.dark {
 .lazo-negro { position: absolute; top: 10px; right: 10px; z-index: 2; width: 42px; height: 42px; border-radius: 50%; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.45); border: 1.5px solid #fff; pointer-events: none; }
 .lazo-negro .material-symbols-outlined { font-size: 18px; font-variation-settings: 'FILL' 1; }
 
-/* v179 — Estrella verde: platos "Nuevo en carta" */
-.estrella-nueva { position: absolute; top: 10px; left: 10px; z-index: 2; width: 42px; height: 42px; border-radius: 50%; background: #1B9E4B; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.45); border: 1.5px solid #fff; pointer-events: none; }
 
 /* v182 — Alérgenos por plato */
 .alerg-hint { font-size: 12px; color: var(--text2); margin: 4px 2px 10px; }
