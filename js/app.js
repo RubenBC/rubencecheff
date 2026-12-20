@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v211';
+const APP_VERSION = 'v212';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -4497,6 +4497,153 @@ function alergInfo(r) {
   const excl = r.allergens_excluded || [];
   return { fromProd, manual, excl, nLinks: links.length };
 }
+// ═══════════════════════════════════════
+//   v212 — CARTA DE ALÉRGENOS (PDF para enviar / imprimir)
+// ═══════════════════════════════════════
+// Tabla de platos × 14 alérgenos con los datos actuales de la app. Sin los «fuera de carta».
+let alergScope = 'all';
+function alergScopeOptions() {
+  const opts = [{ id: 'all', label: 'Toda la carta' }];
+  ['room service', 'menu infantil'].forEach(n => {
+    const t = tags.find(x => normalizeText(x.name) === n);
+    if (t) opts.push({ id: t.id, label: t.name });
+  });
+  return opts;
+}
+function alergCartaItems(scope) {
+  return recipes
+    .filter(r => !(r.tags || []).includes(TAG_FUERA_CARTA))
+    .filter(r => scope === 'all' || (r.tags || []).includes(scope))
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base', numeric: true }))
+    .map(r => ({ name: r.name, al: new Set(recipeAllergens(r)) }));
+}
+function alergScopeLabel(scope) { return (alergScopeOptions().find(o => o.id === scope) || {}).label || 'Toda la carta'; }
+function fechaLarga(d = new Date()) { return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); }
+const ALERG_PDF_NOTE = 'Si tiene alguna alergia o intolerancia alimentaria, consulte al personal antes de pedir.';
+
+async function buildAlergPDF(scope) {
+  if (!(await ensureJsPDF())) { showToast('No se pudo cargar el generador de PDF (¿sin conexión?)'); return null; }
+  const items = alergCartaItems(scope);
+  if (!items.length) { showToast('No hay platos en esa selección'); return null; }
+  const { jsPDF } = window.jspdf;
+  const doc = pdfSafeDoc(new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' }));
+  const W = 297, H = 210, M = 10;
+  const nameW = 112, colW = (W - 2 * M - nameW) / ALLERGENS.length;
+  const headH = 27, rowH = 5.4;
+  const PRIMARY = [30, 58, 138], GREY = [110, 110, 120], LINE = [215, 218, 228], ZEBRA = [244, 246, 251];
+  let y = 0, page = 0;
+  const title = 'Carta de alérgenos' + (scope === 'all' ? '' : ' · ' + alergScopeLabel(scope));
+  const header = () => {
+    page++;
+    if (page > 1) doc.addPage();
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(...PRIMARY);
+    doc.text(title, M, 14);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GREY);
+    doc.text('Actualizada el ' + fechaLarga(), W - M, 14, { align: 'right' });
+    // cabecera de columnas (nombres en vertical)
+    const top = 20;
+    doc.setFillColor(...PRIMARY); doc.rect(M, top, W - 2 * M, headH, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+    doc.text('Plato', M + 3, top + headH - 4);
+    doc.setFontSize(8);
+    ALLERGENS.forEach((a, i) => {
+      const x = M + nameW + i * colW + colW / 2 + 1.2;
+      doc.text(a.label, x, top + headH - 2.5, { angle: 90 });
+    });
+    y = top + headH;
+  };
+  header();
+  items.forEach((it, idx) => {
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4);
+    const lines = doc.splitTextToSize(it.name, nameW - 5).slice(0, 2);
+    const h = Math.max(rowH, lines.length * 3.4 + 2.2);
+    if (y + h > H - 16) { header(); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); }
+    if (idx % 2 === 0) { doc.setFillColor(...ZEBRA); doc.rect(M, y, W - 2 * M, h, 'F'); }
+    doc.setTextColor(30, 30, 40);
+    lines.forEach((l, k) => doc.text(l, M + 3, y + 3.8 + k * 3.4));
+    ALLERGENS.forEach((a, i) => {
+      if (!it.al.has(a.id)) return;
+      const cx = M + nameW + i * colW + colW / 2;
+      doc.setFillColor(...PRIMARY); doc.circle(cx, y + h / 2, 1.7, 'F');
+    });
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(M, y + h, W - M, y + h);
+    y += h;
+  });
+  // líneas verticales finas entre columnas y pie, en cada página
+  const total = doc.getNumberOfPages();
+  for (let p = 1; p <= total; p++) {
+    doc.setPage(p);
+    const bottom = p === total ? y : H - 16;
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.15);
+    for (let i = 0; i <= ALLERGENS.length; i++) { const x = M + nameW + i * colW; doc.line(x, 20 + headH, x, bottom); }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GREY);
+    doc.text(ALERG_PDF_NOTE, M, H - 8);
+    doc.text(`Página ${p} de ${total}`, W - M, H - 8, { align: 'right' });
+  }
+  const name = `Alérgenos ${scope === 'all' ? 'carta' : alergScopeLabel(scope)} ${todayKey()}.pdf`;
+  return { blob: doc.output('blob'), name };
+}
+
+async function shareAlergPDF() {
+  const scope = (document.getElementById('alergScope') || {}).value || alergScope;
+  showToast('Preparando PDF…');
+  const res = await buildAlergPDF(scope);
+  if (!res) return;
+  const file = new File([res.blob], res.name, { type: 'application/pdf' });
+  const download = () => {
+    const url = URL.createObjectURL(res.blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = res.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast('PDF descargado');
+  };
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: res.name.replace('.pdf', '') });
+    else download();
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    download(); // p. ej. el navegador no deja compartir tras generar: se descarga
+  }
+}
+
+// Imprimir: una página HTML con la misma tabla y el diálogo de impresión del sistema (impresora o «Guardar como PDF»)
+function printAlergCarta() {
+  const scope = (document.getElementById('alergScope') || {}).value || alergScope;
+  const items = alergCartaItems(scope);
+  if (!items.length) { showToast('No hay platos en esa selección'); return; }
+  const title = 'Carta de alérgenos' + (scope === 'all' ? '' : ' · ' + alergScopeLabel(scope));
+  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Inter, Arial, sans-serif; color: #1e1e28; margin: 0; }
+  header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  h1 { font-size: 20px; color: #1e3a8a; margin: 0; }
+  .date { font-size: 11px; color: #6e6e78; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  thead { display: table-header-group; }
+  th { background: #1e3a8a; color: #fff; font-size: 10px; font-weight: 700; padding: 4px 2px; }
+  th.al { height: 92px; vertical-align: bottom; }
+  th.al span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+  th.dish { width: 31%; text-align: left; padding-left: 8px; vertical-align: bottom; }
+  td { border-bottom: 1px solid #d7dae4; font-size: 11px; padding: 4px 2px; text-align: center; }
+  td.dish { text-align: left; padding-left: 8px; }
+  tr:nth-child(even) td { background: #f4f6fb; }
+  tr { page-break-inside: avoid; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1e3a8a; }
+  footer { margin-top: 8px; font-size: 11px; color: #6e6e78; }
+</style></head><body>
+<header><h1>${escapeHtml(title)}</h1><div class="date">Actualizada el ${escapeHtml(fechaLarga())}</div></header>
+<table><thead><tr><th class="dish">Plato</th>${ALLERGENS.map(a => `<th class="al"><span>${escapeHtml(a.label)}</span></th>`).join('')}</tr></thead>
+<tbody>${items.map(it => `<tr><td class="dish">${escapeHtml(it.name)}</td>${ALLERGENS.map(a => `<td>${it.al.has(a.id) ? '<span class="dot"></span>' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table>
+<footer>${escapeHtml(ALERG_PDF_NOTE)}</footer>
+<script>window.onload = () => setTimeout(() => window.print(), 300);<\/script>
+</body></html>`;
+  const w = window.open('', '_blank');
+  if (!w) { showToast('El navegador ha bloqueado la ventana de impresión'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
 function renderAlergTab() {
   const root = document.getElementById('utilAlerg');
   if (!root) return;
@@ -4506,6 +4653,17 @@ function renderAlergTab() {
         <span class="material-symbols-outlined">search</span>
         <input type="text" id="alergSearchInput" placeholder="Buscar plato…" value="${escapeHtml(alergQuery)}" oninput="onAlergSearch(this.value)">
       </div>
+    </div>
+    <div class="alerg-print">
+      <div class="alerg-print-title"><span class="material-symbols-outlined">print</span> Carta de alérgenos</div>
+      <div class="alerg-print-row">
+        <select id="alergScope" class="form-input" style="flex:1; min-width:150px;" onchange="alergScope=this.value">
+          ${alergScopeOptions().map(o => `<option value="${o.id}" ${o.id === alergScope ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
+        </select>
+        <button class="btn-pill filled" onclick="shareAlergPDF()"><span class="material-symbols-outlined" style="font-size:16px;">share</span> PDF</button>
+        <button class="btn-pill ghost" onclick="printAlergCarta()"><span class="material-symbols-outlined" style="font-size:16px;">print</span> Imprimir</button>
+      </div>
+      <div class="alerg-print-hint">Tabla de platos con los 14 alérgenos, siempre con los datos actuales. Para enviarla (WhatsApp, correo…) o imprimirla.</div>
     </div>
     <p class="alerg-hint">Solo informativo. Toca un alérgeno (o pasa el ratón) para ver de qué producción viene. Se cambian en la producción o en la ficha del plato.</p>
     <div id="alergList"></div>`;

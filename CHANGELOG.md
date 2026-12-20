@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v212
+- **Carta de alérgenos para enviar o imprimir.** En Utilidades → Alérgenos: elige toda la carta, Room service o Menú infantil y pulsa «PDF» (se comparte por WhatsApp, correo… o se descarga) o «Imprimir» (impresora o «Guardar como PDF»). Es una tabla de platos con los 14 alérgenos, con los datos actuales, la fecha y un aviso para consultar al personal. No incluye los fuera de carta.
+
 ## v211
 - **Timer en la cabecera.** Con el panel cerrado, el timer que antes acaba se ve arriba, entre el nombre de la app y «Próximos eventos» (antes era una burbuja abajo a la izquierda). En la tablet sale con nombre y número de timers; en el móvil, icono y tiempo (para que quepa, se oculta el icono de la app mientras hay timer). Se pone naranja el último minuto y al tocarlo se abre el panel.
 

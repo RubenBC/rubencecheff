@@ -1474,3 +1474,11 @@ body.dark .btn-pill.top-timer { background: #3949ab; color: #fff; }
   body.has-top-timer #eventsBtn, body.has-top-timer #refreshBtn, body.has-top-timer #themeBtn { min-width: 38px; padding-left: 6px !important; padding-right: 6px !important; }
 }
 
+
+/* v212 — Carta de alérgenos: PDF / imprimir */
+.alerg-print { background: var(--surface); border: 1px solid var(--outline-light); border-radius: 14px; padding: 12px 14px; margin: 10px 0 12px; }
+.alerg-print-title { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 14px; color: var(--primary); margin-bottom: 8px; }
+.alerg-print-title .material-symbols-outlined { font-size: 18px; }
+.alerg-print-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.alerg-print-row .form-input { margin: 0; padding: 8px 10px; }
+.alerg-print-hint { font-size: 12px; color: var(--text2); margin-top: 8px; }
