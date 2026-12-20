@@ -319,10 +319,34 @@
     if (go()) return;
     // El navegador bloquea el audio (no hubo toque previo): descarta lo programado y arranca en el primer toque
     cancelScheduled(); stopMelodyLoop();
+    showAudioUnlockBanner(true);
     const unlock = () => { ensureAudio(); setTimeout(go, 60); };
     ['pointerdown', 'touchstart', 'keydown'].forEach(ev =>
       document.addEventListener(ev, unlock, { once: true, passive: true }));
     if (ctx) ctx.resume().then(go).catch(() => {});
+  }
+
+  /* ───────── v207: aviso de sonido bloqueado ─────────
+     Tras recargar o reabrir la app, el navegador no deja sonar nada hasta que alguien toca la pantalla.
+     Si hay timers en marcha (o uno sonando), se avisa arriba para que alguien toque y los desbloquee. */
+  function showAudioUnlockBanner(ringing) {
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state === 'running') return; // el navegador ya deja sonar: no hace falta avisar
+    let b = document.getElementById('timerAudioBanner');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'timerAudioBanner';
+      b.setAttribute('role', 'alert');
+      b.style.cssText = 'position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;'
+        + 'max-width:92vw;padding:12px 18px;border-radius:14px;font:600 15px/1.3 Inter,system-ui,sans-serif;color:#fff;'
+        + 'box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;align-items:center;gap:10px;cursor:pointer;';
+      document.body.appendChild(b);
+      const hide = () => { ensureAudio(); b.remove(); };
+      ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, hide, { once: true, passive: true }));
+    }
+    b.style.background = ringing ? '#c62828' : '#1e3a8a';
+    b.innerHTML = '<span class="material-symbols-outlined">' + (ringing ? 'notifications_active' : 'volume_off') + '</span>'
+      + (ringing ? '¡Timer sonando! Toca la pantalla para oír la alarma' : 'Hay timers en marcha. Toca la pantalla para activar su sonido');
   }
 
   function stopMelody() {
@@ -826,7 +850,7 @@
         save();
       }
     } catch (e) { runs = []; }
-    if (runs.some(r => r.pausedLeft == null)) { acquireWakeLock(); startTick(); }
+    if (runs.some(r => r.pausedLeft == null)) { acquireWakeLock(); startTick(); showAudioUnlockBanner(false); }
     else if (runs.length) startTick();
     render();
   })();

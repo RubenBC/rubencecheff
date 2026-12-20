@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v206';
+const APP_VERSION = 'v207';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -447,12 +447,14 @@ let currentRecipeId     = null;
 let recipeEditorMode    = null;
 let recipeEditorData    = null;
 let recipeEditorBaseline = null;   // snapshot para detectar cambios sin guardar
+let recipeEditorOrigin = null;     // v207: el plato tal como estaba al abrir el editor (para mezclar al guardar)
 
 // Producciones
 let currentProdId      = null;
 let prodEditorMode     = null;
 let prodEditorData     = null;
 let prodEditorBaseline = null;     // snapshot para detectar cambios sin guardar
+let prodEditorOrigin = null;       // v207: la producción tal como estaba al abrir el editor
 
 let currentMultiplier  = 1;
 
@@ -629,7 +631,8 @@ function showPage(page, btn, skipPush) {
   hideSearchDropdown();
   const switchingPage = page !== currentPage || inDetail;
   if (switchingPage) {
-    savedScroll[currentPage] = window.scrollY;
+    // v207: desde una ficha no se guarda: scrollY es el de la ficha y machacaba la posición de la lista
+    if (!inDetail) savedScroll[currentPage] = window.scrollY;
     if (!skipPush) history.pushState({ view: 'tab', page }, '');
   }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -1239,6 +1242,7 @@ function openEditRecipe() {
   recipeEditorData = JSON.parse(JSON.stringify(recipes.find(r => r.id === currentRecipeId)));
   if (!recipeEditorData.tags) recipeEditorData.tags = []; // blindaje: recetas antiguas sin la columna aún cargada
   recipeEditorBaseline = JSON.stringify(recipeEditorData);
+  recipeEditorOrigin = recipeEditorBaseline;
   renderRecipeEditor();
   enterEditor('editorPage');
 }
@@ -1422,11 +1426,70 @@ async function handleRecipePhoto(event) {
   }
 }
 
+// ═══════════════════════════════════════
+//   v207 — GUARDAR SIN PISAR CAMBIOS DE OTRO DISPOSITIVO
+// ═══════════════════════════════════════
+// Antes se guardaba la fila entera: si otra tablet (o un cambio hecho en la base de datos) había tocado el
+// mismo plato mientras el editor estaba abierto, esos cambios se perdían sin aviso. Ahora, al guardar, se lee
+// la fila actual y se mezclan: se guardan solo los campos que has cambiado tú y se respetan los demás.
+// Si los dos habéis cambiado el mismo campo, se pregunta antes.
+const FIELD_LABELS = {
+  name: 'Nombre', plating: 'Descripción', extra_text: 'Y lleva', extra_allergens: 'Alérgenos de «Y lleva»',
+  tags: 'Etiquetas', price: 'Precio', photo: 'Foto', photo_thumb: 'Foto', no_productions: 'Sin producciones',
+  allergens: 'Alérgenos', allergens_excluded: 'Alérgenos excluidos', description: 'Descripción',
+  ingredients: 'Ingredientes', steps: 'Pasos', servings: 'Raciones', category: 'Categoría'
+};
+const _same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// Devuelve la fila a guardar, o null si el usuario decide no guardar.
+async function mergeBeforeSave(table, origin, mine, kindLabel) {
+  let remote;
+  try {
+    const { data, error } = await sb.from(table).select('*').eq('id', mine.id).maybeSingle();
+    if (error) throw error;
+    remote = data;
+  } catch (e) {
+    console.warn('No se pudo comprobar si había cambios de otro dispositivo:', e);
+    return mine; // sin poder comprobar: se guarda como antes
+  }
+  if (!remote) {
+    const ok = await showConfirm({
+      title: kindLabel + ' borrado en otro dispositivo',
+      message: 'Mientras lo editabas, alguien lo ha borrado. ¿Quieres volver a crearlo con lo que tienes en el editor?',
+      confirmText: 'Volver a crearlo', icon: 'warning'
+    });
+    return ok ? mine : null;
+  }
+  remote = normalizeItem(remote);
+  const keys = new Set([...Object.keys(origin), ...Object.keys(mine), ...Object.keys(remote)]);
+  const myKeys = [...keys].filter(k => !_same(mine[k], origin[k]));
+  const theirKeys = [...keys].filter(k => !_same(remote[k], origin[k]));
+  const conflicts = myKeys.filter(k => theirKeys.includes(k) && !_same(remote[k], mine[k]));
+  const merged = Object.assign({}, remote);
+  myKeys.forEach(k => { merged[k] = mine[k]; });
+  const label = ks => [...new Set(ks.map(k => FIELD_LABELS[k] || k))].join(', ');
+  if (conflicts.length) {
+    const ok = await showConfirm({
+      title: 'Cambiado también en otro dispositivo',
+      message: `Mientras editabas, otro dispositivo ha cambiado esto mismo: ${label(conflicts)}. Si guardas, se quedará tu versión de esos campos. El resto de cambios del otro dispositivo se mantienen.`,
+      confirmText: 'Guardar la mía', icon: 'sync_problem'
+    });
+    if (!ok) return null;
+  }
+  const kept = theirKeys.filter(k => !myKeys.includes(k));
+  if (kept.length) setTimeout(() => showToast('Se han mantenido cambios de otro dispositivo: ' + label(kept)), 1800);
+  return merged;
+}
+
 async function saveRecipe() {
   recipeEditorData.name = (recipeEditorData.name || '').trim();
   if (!recipeEditorData.name) { showToast('El nombre es obligatorio'); return; }
   // Desde la v163 el plato no tiene receta propia: sus ingredientes y pasos
   // antiguos se conservan tal cual en la base de datos (no se editan ni se borran).
+  if (recipeEditorMode === 'edit' && recipeEditorOrigin) {
+    const merged = await mergeBeforeSave('recipes', JSON.parse(recipeEditorOrigin), recipeEditorData, 'Plato');
+    if (!merged) return;
+    recipeEditorData = merged;
+  }
   const btn = document.getElementById('saveRecipeBtn');
   const ok = await runWithLoading(btn, 'Guardando...', async () => {
     const { error } = await sb.from('recipes').upsert(recipeEditorData);
@@ -1467,7 +1530,7 @@ function exitRecipeEditor(goToDetail) {
     backTo('recipes');
     renderRecipes();
   }
-  recipeEditorMode = null; recipeEditorData = null; recipeEditorBaseline = null;
+  recipeEditorMode = null; recipeEditorData = null; recipeEditorBaseline = null; recipeEditorOrigin = null;
   const uploads = recipeEditorUploads; recipeEditorUploads = [];
   cleanupRecipePhotos(uploads); // fotos subidas en el editor que no se llegaron a guardar
 }
@@ -1868,6 +1931,7 @@ function openEditProduction() {
   prodEditorData = JSON.parse(JSON.stringify(productions.find(p => p.id === currentProdId)));
   if (!prodEditorData.tags) prodEditorData.tags = []; // blindaje: producciones antiguas sin la columna aún cargada
   prodEditorBaseline = JSON.stringify(prodEditorData);
+  prodEditorOrigin = prodEditorBaseline;
   renderProdEditor();
   enterEditor('productionEditorPage');
 }
@@ -2111,6 +2175,11 @@ async function saveProduction() {
   if (!prodEditorData.name) { showToast('El nombre es obligatorio'); return; }
   prodEditorData.ingredients = (prodEditorData.ingredients || []).filter(i => (i.name || '').trim());
   prodEditorData.steps       = (prodEditorData.steps || []).map(x => (x || '').trim()).filter(Boolean);
+  if (prodEditorMode === 'edit' && prodEditorOrigin) {
+    const merged = await mergeBeforeSave('productions', JSON.parse(prodEditorOrigin), prodEditorData, 'Producción');
+    if (!merged) return;
+    prodEditorData = merged;
+  }
   const btn = document.getElementById('saveProdBtn');
   const ok = await runWithLoading(btn, 'Guardando...', async () => {
     const { error } = await sb.from('productions').upsert(prodEditorData);
@@ -2147,7 +2216,7 @@ function exitProdEditor(goToDetail) {
     backTo('productions');
     renderProductions();
   }
-  prodEditorMode = null; prodEditorData = null; prodEditorBaseline = null;
+  prodEditorMode = null; prodEditorData = null; prodEditorBaseline = null; prodEditorOrigin = null;
 }
 
 async function deleteProduction(id) {

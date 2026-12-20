@@ -4,6 +4,11 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v207
+- **La lista vuelve a donde estabas.** Al salir de una ficha (flecha o botón atrás), Platos y Producción vuelven a la misma posición; antes saltaban arriba del todo.
+- **Guardar sin pisar a otro dispositivo.** Al guardar un plato o una producción se leen los datos actuales y se guardan solo los campos que has cambiado tú; lo que haya cambiado otro dispositivo se respeta. Si los dos habéis cambiado el mismo campo, pregunta antes. Si lo han borrado mientras lo editabas, ofrece volver a crearlo.
+- **Aviso de sonido de los timers.** Tras recargar o reabrir la app con timers en marcha, sale un aviso arriba para tocar la pantalla y desbloquear el sonido; si un timer suena sin sonido, el aviso sale en rojo.
+
 ## v206
 - **Buscador nuevo.** Busca en el nombre, las etiquetas, la descripción, «Y lleva», las producciones y sus ingredientes. Las palabras valen en cualquier orden («angus burger»). Primero salen los que lo tienen en el nombre.
 - **«sin …» en el buscador.** «sin gluten», «sin lácteos», «sin frutos secos»… quitan los platos con ese alérgeno; «sin cebolla» quita los que la nombran. Se pueden combinar («sin gluten sin lácteos ensalada»).
