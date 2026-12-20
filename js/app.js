@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v216';
+const APP_VERSION = 'v217';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -1253,11 +1253,10 @@ function renderRecipeDetail() {
           ? `<p style="font-size:12px; color:var(--text2); margin-top:8px;">Incluye ${extra.length === 1 ? 'un alérgeno marcado' : extra.length + ' alérgenos marcados'} a mano en el plato (no figura${extra.length === 1 ? '' : 'n'} en sus producciones).</p>` : '');
       })()}
     </div>
-    <div class="card">
+    ${(() => { const m = recipePregSources(r); return m.size ? `<div class="card">
       <div class="section-title"><span class="material-symbols-outlined">pregnant_woman</span> Embarazo</div>
-      ${renderPregBlock(recipePregSources(r))}
-      <p style="font-size:12px; color:var(--text2); margin-top:8px;">Si es para una embarazada, carnes y pescados se hacen bien hechos.</p>
-    </div>
+      ${renderPregBlock(m)}
+    </div>` : ''; })()}
   `;
 }
 
@@ -2010,10 +2009,10 @@ function renderProdDetail(fromPage) {
       <div class="section-title"><span class="material-symbols-outlined">warning</span> Alérgenos</div>
       ${renderAllergenBadges(p.allergens)}
     </div>
-    <div class="card">
+    ${(p.preg_risks || []).length ? `<div class="card">
       <div class="section-title"><span class="material-symbols-outlined">pregnant_woman</span> Embarazo</div>
-      ${renderPregBlock(new Map((p.preg_risks || []).map(id => [id, []])))}
-    </div>
+      ${renderPregBlock(new Map(p.preg_risks.map(id => [id, []])))}
+    </div>` : ''}
     <div class="card">
       <div class="section-title"><span class="material-symbols-outlined">restaurant</span> Se usa en</div>
       ${(() => {
