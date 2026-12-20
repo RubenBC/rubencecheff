@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v221
+- **Quitados los «Pesos de ración» del plato** (del editor, de la ficha y del recetario). El peso de la ración va ahora escrito en la descripción del plato. La tabla de Utilidades → Pesos sigue igual. (La columna weight_ids se conserva en la base de datos, sin uso.)
+
 ## v220
 - **«Se puede quitar» solo en el editor del plato.** La ficha del plato vuelve a ser como antes (sin botones). En el editor, además de las líneas de «Y lleva», hay una tarjeta «Producciones: ¿se puede quitar?» con un botón por producción; se guarda al pulsar Guardar.
 

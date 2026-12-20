@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v220';
+const APP_VERSION = 'v221';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -835,17 +835,6 @@ function llevaLines(r) {
 }
 function llevaDisplay(r) { return llevaLines(r).map(x => x.text).join('\n'); }
 
-// v213: pesos de ración del plato (de la tabla de Pesos; si cambia allí, cambia aquí)
-function recipeWeights(r) {
-  return (r && Array.isArray(r.weight_ids) ? r.weight_ids : []).map(id => weights.find(w => w.id === id)).filter(Boolean);
-}
-function toggleRecipeWeight(id) {
-  const a = Array.isArray(recipeEditorData.weight_ids) ? recipeEditorData.weight_ids.slice() : [];
-  const i = a.indexOf(id);
-  if (i === -1) a.push(id); else a.splice(i, 1);
-  recipeEditorData.weight_ids = a;
-  renderRecipeEditor();
-}
 
 function renderAllergenSelector(selectedIds, onToggleFn) {
   return `<div class="allergen-selector">${ALLERGENS.map(a => `
@@ -1285,10 +1274,6 @@ function renderRecipeDetail() {
       <div class="section-title"><span class="material-symbols-outlined">blender</span> Se compone de${linkedProds.length ? ` <span class="section-count">${linkedProds.length}</span>` : ''}</div>
       ${prodsHtml}
     </div>
-    ${recipeWeights(r).length ? `<div class="card">
-      <div class="section-title"><span class="material-symbols-outlined">scale</span> Pesos de ración</div>
-      ${recipeWeights(r).map(w => `<div class="weight-row"><span>${escapeHtml(w.name)}${w.notes ? ` <span class="weight-note">${escapeHtml(w.notes)}</span>` : ''}</span><b>${w.grams} g</b></div>`).join('')}
-    </div>` : ''}
     ${(r.extra_text || '').trim() ? `<div class="card">
       <div class="section-title"><span class="material-symbols-outlined">add_circle</span> Y lleva</div>
       <p style="font-size:14px; line-height:1.6; white-space:pre-line;">${escapeHtml(llevaDisplay(r))}</p>
@@ -1474,11 +1459,6 @@ function renderRecipeEditor() {
         <input type="checkbox" ${r.no_productions ? 'checked' : ''} onchange="recipeEditorData.no_productions=this.checked" style="width:20px; height:20px; accent-color:var(--primary);">
         <span><b>Sin producciones</b><br><span style="font-size:12px; color:var(--text2);">Márcalo si este plato no lleva producciones (no saldrá el aviso).</span></span>
       </label>
-      <div class="form-group">
-        <div class="form-label">Pesos de ración</div>
-        <p style="font-size:12px; color:var(--text2); margin:0 0 8px;">Elige de la tabla de Pesos (Utilidades) los que lleva este plato. Se ven en la ficha; si cambias un peso allí, se cambia aquí.</p>
-        ${weights.length ? `<div style="display:flex; flex-wrap:wrap; gap:8px;">${weights.slice().sort((a, b) => a.name.localeCompare(b.name, 'es')).map(w => `<button type="button" class="chip ${(r.weight_ids || []).includes(w.id) ? 'active' : ''}" onclick="toggleRecipeWeight('${w.id}')">${escapeHtml(w.name)} · ${w.grams} g</button>`).join('')}</div>` : '<p style="font-size:13px; color:var(--text2);">La tabla de Pesos está vacía.</p>'}
-      </div>
       <div class="form-group">
         <div class="form-label">Descripción</div>
         <textarea class="form-textarea" rows="5" placeholder="Descripción del plato y cómo se monta..." oninput="recipeEditorData.plating=this.value">${escapeHtml(r.plating || '')}</textarea>
@@ -3799,7 +3779,6 @@ async function exportRecetarioPDF() {
       const meta = [];
       // v209: sin «Raciones» (era un dato antiguo, 4 en todos los platos)
       if (kind === 'recipe' && fmtPrice(it.price)) meta.push('Precio: ' + fmtPrice(it.price)); // v210
-      if (kind === 'recipe' && recipeWeights(it).length) meta.push('Pesos: ' + recipeWeights(it).map(w => `${w.name} ${w.grams} g`).join(' · ')); // v213
       const itAllergens = kind === 'recipe'
         ? recipeAllergens(it)
         : it.allergens;
