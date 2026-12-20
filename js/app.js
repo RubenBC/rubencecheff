@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v219';
+const APP_VERSION = 'v220';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -928,12 +928,9 @@ function syncLlevaMeta(r) {
   const fromLines = [...new Set(lines.flatMap(x => x.preg))];
   if (fromLines.length || !(r.extra_preg_risks || []).length) r.extra_preg_risks = fromLines;
 }
-async function toggleProdRemovable(rpId) {
-  const rp = recipeProductions.find(x => x.id === rpId); if (!rp) return;
-  const val = !rp.removable;
-  const { error } = await sb.from('recipe_productions').update({ removable: val }).eq('id', rpId);
-  if (error) { console.error(error); if (!handleAuthError(error)) showToast('No se pudo guardar'); return; }
-  rp.removable = val; renderRecipeDetail();
+// v220: «se puede quitar» de las producciones, solo en el editor del plato (se guarda al pulsar Guardar)
+function toggleEditorRpRem(rpId) {
+  const m = { ...(recipeEditorData._rpRem || {}) }; m[rpId] = !m[rpId]; recipeEditorData._rpRem = m; renderRecipeEditor();
 }
 function pregRisksOf(it) { return productions.includes(it) ? (it.preg_risks || []) : [...recipePregSources(it).keys()]; }
 function renderPregBlock(map) {
@@ -1242,9 +1239,6 @@ function renderRecipeDetail() {
               <div style="display:flex; gap:4px; flex-wrap:wrap;">${tagChipsHtml(p, 10)}</div>
             </div>
           </div>
-          ${(() => { const rel = linkedRels.find(x => x.production_id === p.id) || {};
-            return isAdmin ? `<button type="button" class="chip ${rel.removable ? 'active' : ''}" style="font-size:11px; white-space:nowrap;" onclick="event.stopPropagation(); toggleProdRemovable('${escapeAttr(rel.id || '')}')">Se puede quitar</button>`
-              : (rel.removable ? '<span style="font-size:11px; color:var(--text2); white-space:nowrap;">se puede quitar</span>' : ''); })()}
           <span class="material-symbols-outlined" style="color:var(--outline);" onclick="showProdDetail('${p.id}')">chevron_right</span>
         </div>`).join('')
     : r.no_productions
@@ -1412,6 +1406,7 @@ function openEditRecipe() {
   recipeEditorMode = 'edit';
   recipeEditorData = JSON.parse(JSON.stringify(recipes.find(r => r.id === currentRecipeId)));
   if (!recipeEditorData.tags) recipeEditorData.tags = []; // blindaje: recetas antiguas sin la columna aún cargada
+  recipeEditorData._rpRem = Object.fromEntries(recipeProductions.filter(rp => rp.recipe_id === recipeEditorData.id).map(rp => [rp.id, !!rp.removable])); // v220
   recipeEditorBaseline = JSON.stringify(recipeEditorData);
   recipeEditorOrigin = recipeEditorBaseline;
   renderRecipeEditor();
@@ -1515,7 +1510,21 @@ function renderRecipeEditor() {
           <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${PREG_RISKS.map(pr => `<button type="button" class="chip ${x.preg.includes(pr.id) ? 'active' : ''}" style="font-size:11px;" onclick="toggleLlevaPreg('${escapeAttr(x.key)}','${pr.id}')">${pr.emoji} ${escapeHtml(pr.label)}</button>`).join('')}</div>
         </div>`).join('')}`;
       })()}
+    </div>
+    ${(() => {
+      const rels = recipeProductions.filter(rp => rp.recipe_id === r.id).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+      if (!rels.length) return '';
+      const rem = r._rpRem || {};
+      return `<div class="card">
+      <div class="section-title" style="margin-bottom:6px;"><span class="material-symbols-outlined">remove_circle</span> Producciones: ¿se puede quitar?</div>
+      <p style="font-size:12px; color:var(--text2); margin-bottom:10px; line-height:1.4;">Marca las que se pueden quitar o cambiar al pedir el plato. En la carta de alérgenos sus alérgenos salen en naranja («se puede preparar sin él, pregunte antes a cocina»).</p>
+      ${rels.map(rp => { const p = productions.find(x => x.id === rp.production_id); if (!p) return '';
+        return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--outline-variant, #eee);">
+          <span style="font-size:13px;">${escapeHtml(p.name)}</span>
+          <button type="button" class="chip ${rem[rp.id] ? 'active' : ''}" style="white-space:nowrap;" onclick="toggleEditorRpRem('${escapeAttr(rp.id)}')">Se puede quitar</button>
+        </div>`; }).join('')}
     </div>`;
+    })()}`;
 }
 
 // ─── Fotos: reducir en el móvil antes de subir ───
@@ -1676,20 +1685,32 @@ async function saveRecipe() {
   recipeEditorData.name = (recipeEditorData.name || '').trim();
   syncLlevaMeta(recipeEditorData); // v219
   if (!recipeEditorData.name) { showToast('El nombre es obligatorio'); return; }
+  // v220: «se puede quitar» de las producciones va en recipe_productions, no en el plato
+  const rpRem = recipeEditorData._rpRem || {};
+  delete recipeEditorData._rpRem;
+  const putBackRpRem = () => { if (recipeEditorData) recipeEditorData._rpRem = rpRem; };
   // Desde la v163 el plato no tiene receta propia: sus ingredientes y pasos
   // antiguos se conservan tal cual en la base de datos (no se editan ni se borran).
   if (recipeEditorMode === 'edit' && recipeEditorOrigin) {
-    const merged = await mergeBeforeSave('recipes', JSON.parse(recipeEditorOrigin), recipeEditorData, 'Plato');
-    if (!merged) return;
+    const origin = JSON.parse(recipeEditorOrigin); delete origin._rpRem;
+    const merged = await mergeBeforeSave('recipes', origin, recipeEditorData, 'Plato');
+    if (!merged) { putBackRpRem(); return; }
     recipeEditorData = merged;
   }
   const btn = document.getElementById('saveRecipeBtn');
   const ok = await runWithLoading(btn, 'Guardando...', async () => {
     const { error } = await sb.from('recipes').upsert(recipeEditorData);
     if (error) { console.error(error); if (!handleAuthError(error)) showToast('Error al guardar: ' + (error.message || 'desconocido')); return false; }
+    for (const [rid, val] of Object.entries(rpRem)) {
+      const rp = recipeProductions.find(x => x.id === rid);
+      if (!rp || !!rp.removable === !!val) continue;
+      const { error: e2 } = await sb.from('recipe_productions').update({ removable: !!val }).eq('id', rid);
+      if (e2) { console.error(e2); if (!handleAuthError(e2)) showToast('No se pudo guardar «Se puede quitar» de una producción'); return false; }
+      rp.removable = !!val;
+    }
     return true;
   });
-  if (!ok) return;
+  if (!ok) { putBackRpRem(); return; }
   const prevSaved = recipes.find(r => r.id === recipeEditorData.id);
   const oldPaths = prevSaved ? [photoPathFromUrl(prevSaved.photo), photoPathFromUrl(prevSaved.photo_thumb)] : [];
   if (recipeEditorMode === 'add') recipes.push(recipeEditorData);
