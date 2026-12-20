@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v222
+- **«Se puede quitar» fuera del editor.** El editor del plato vuelve a ser como antes: sin botones de «Se puede quitar» ni riesgos de embarazo por línea. Lo que se puede quitar se decide en la nota de Obsidian «Se puede quitar» y se pasa a la base de datos; la carta de alérgenos con colores y la columna Embarazo siguen funcionando igual.
+
 ## v221
 - **Quitados los «Pesos de ración» del plato** (del editor, de la ficha y del recetario). El peso de la ración va ahora escrito en la descripción del plato. La tabla de Utilidades → Pesos sigue igual. (La columna weight_ids se conserva en la base de datos, sin uso.)
 
