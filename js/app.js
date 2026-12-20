@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v214';
+const APP_VERSION = 'v215';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -4601,11 +4601,13 @@ function alergCartaItems(scope) {
     .filter(r => !(r.tags || []).includes(TAG_FUERA_CARTA))
     .filter(r => scope === 'all' || (r.tags || []).includes(scope))
     .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base', numeric: true }))
-    .map(r => ({ name: r.name, al: new Set(recipeAllergens(r)) }));
+    .map(r => ({ name: r.name, al: new Set(recipeAllergens(r)), preg: recipePregSources(r).size > 0 }));
 }
 function alergScopeLabel(scope) { return (alergScopeOptions().find(o => o.id === scope) || {}).label || 'Toda la carta'; }
 function fechaLarga(d = new Date()) { return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); }
 const ALERG_PDF_NOTE = 'Si tiene alguna alergia o intolerancia alimentaria, consulte al personal antes de pedir.';
+// v215: columna «Embarazo» (punto naranja = no recomendado en embarazo)
+const PREG_PDF_NOTE = 'Embarazo: el punto naranja indica que el plato lleva algo que no se recomienda en el embarazo (huevo crudo, queso blando o sin pasteurizar, embutido curado, pescado crudo, ahumado o con mucho mercurio, o alcohol). Carnes y pescados se pueden pedir bien hechos.';
 
 async function buildAlergPDF(scope) {
   if (!(await ensureJsPDF())) { showToast('No se pudo cargar el generador de PDF (¿sin conexión?)'); return null; }
@@ -4614,7 +4616,8 @@ async function buildAlergPDF(scope) {
   const { jsPDF } = window.jspdf;
   const doc = pdfSafeDoc(new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' }));
   const W = 297, H = 210, M = 10;
-  const nameW = 112, colW = (W - 2 * M - nameW) / ALLERGENS.length;
+  const nameW = 106, colW = (W - 2 * M - nameW) / (ALLERGENS.length + 1);
+  const ORANGE = [230, 120, 20];
   const headH = 27, rowH = 5.4;
   const PRIMARY = [30, 58, 138], GREY = [110, 110, 120], LINE = [215, 218, 228], ZEBRA = [244, 246, 251];
   let y = 0, page = 0;
@@ -4636,6 +4639,7 @@ async function buildAlergPDF(scope) {
       const x = M + nameW + i * colW + colW / 2 + 1.2;
       doc.text(a.label, x, top + headH - 2.5, { angle: 90 });
     });
+    doc.text('Embarazo', M + nameW + ALLERGENS.length * colW + colW / 2 + 1.2, top + headH - 2.5, { angle: 90 });
     y = top + headH;
   };
   header();
@@ -4643,7 +4647,7 @@ async function buildAlergPDF(scope) {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4);
     const lines = doc.splitTextToSize(it.name, nameW - 5).slice(0, 2);
     const h = Math.max(rowH, lines.length * 3.4 + 2.2);
-    if (y + h > H - 16) { header(); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); }
+    if (y + h > H - 20) { header(); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); }
     if (idx % 2 === 0) { doc.setFillColor(...ZEBRA); doc.rect(M, y, W - 2 * M, h, 'F'); }
     doc.setTextColor(30, 30, 40);
     lines.forEach((l, k) => doc.text(l, M + 3, y + 3.8 + k * 3.4));
@@ -4652,6 +4656,7 @@ async function buildAlergPDF(scope) {
       const cx = M + nameW + i * colW + colW / 2;
       doc.setFillColor(...PRIMARY); doc.circle(cx, y + h / 2, 1.7, 'F');
     });
+    if (it.preg) { doc.setFillColor(...ORANGE); doc.circle(M + nameW + ALLERGENS.length * colW + colW / 2, y + h / 2, 1.7, 'F'); }
     doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(M, y + h, W - M, y + h);
     y += h;
   });
@@ -4659,11 +4664,12 @@ async function buildAlergPDF(scope) {
   const total = doc.getNumberOfPages();
   for (let p = 1; p <= total; p++) {
     doc.setPage(p);
-    const bottom = p === total ? y : H - 16;
+    const bottom = p === total ? y : H - 20;
     doc.setDrawColor(...LINE); doc.setLineWidth(0.15);
-    for (let i = 0; i <= ALLERGENS.length; i++) { const x = M + nameW + i * colW; doc.line(x, 20 + headH, x, bottom); }
+    for (let i = 0; i <= ALLERGENS.length + 1; i++) { const x = M + nameW + i * colW; doc.line(x, 20 + headH, x, bottom); }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GREY);
     doc.text(ALERG_PDF_NOTE, M, H - 8);
+    doc.setFontSize(7.5); doc.text(doc.splitTextToSize(PREG_PDF_NOTE, W - 2 * M - 30).slice(0, 2), M, H - 15.5);
     doc.text(`Página ${p} de ${total}`, W - M, H - 8, { align: 'right' });
   }
   const name = `Alérgenos ${scope === 'all' ? 'carta' : alergScopeLabel(scope)} ${todayKey()}.pdf`;
@@ -4717,12 +4723,14 @@ function printAlergCarta() {
   tr:nth-child(even) td { background: #f4f6fb; }
   tr { page-break-inside: avoid; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1e3a8a; }
+  .dot.preg { background: #e67814; }
+  .pregnote { margin-top: 4px; font-size: 10px; }
   footer { margin-top: 8px; font-size: 11px; color: #6e6e78; }
 </style></head><body>
 <header><h1>${escapeHtml(title)}</h1><div class="date">Actualizada el ${escapeHtml(fechaLarga())}</div></header>
-<table><thead><tr><th class="dish">Plato</th>${ALLERGENS.map(a => `<th class="al"><span>${escapeHtml(a.label)}</span></th>`).join('')}</tr></thead>
-<tbody>${items.map(it => `<tr><td class="dish">${escapeHtml(it.name)}</td>${ALLERGENS.map(a => `<td>${it.al.has(a.id) ? '<span class="dot"></span>' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table>
-<footer>${escapeHtml(ALERG_PDF_NOTE)}</footer>
+<table><thead><tr><th class="dish">Plato</th>${ALLERGENS.map(a => `<th class="al"><span>${escapeHtml(a.label)}</span></th>`).join('')}<th class="al"><span>Embarazo</span></th></tr></thead>
+<tbody>${items.map(it => `<tr><td class="dish">${escapeHtml(it.name)}</td>${ALLERGENS.map(a => `<td>${it.al.has(a.id) ? '<span class="dot"></span>' : ''}</td>`).join('')}<td>${it.preg ? '<span class="dot preg"></span>' : ''}</td></tr>`).join('')}</tbody></table>
+<footer>${escapeHtml(ALERG_PDF_NOTE)}<div class="pregnote">${escapeHtml(PREG_PDF_NOTE)}</div></footer>
 <script>window.onload = () => setTimeout(() => window.print(), 300);<\/script>
 </body></html>`;
   const w = window.open('', '_blank');
@@ -4749,7 +4757,7 @@ function renderAlergTab() {
         <button class="btn-pill filled" onclick="shareAlergPDF()"><span class="material-symbols-outlined" style="font-size:16px;">share</span> PDF</button>
         <button class="btn-pill ghost" onclick="printAlergCarta()"><span class="material-symbols-outlined" style="font-size:16px;">print</span> Imprimir</button>
       </div>
-      <div class="alerg-print-hint">Tabla de platos con los 14 alérgenos, siempre con los datos actuales. Para enviarla (WhatsApp, correo…) o imprimirla.</div>
+      <div class="alerg-print-hint">Tabla de platos con los 14 alérgenos y la columna Embarazo, siempre con los datos actuales. Para enviarla (WhatsApp, correo…) o imprimirla.</div>
     </div>
     <p class="alerg-hint">Solo informativo. Toca un alérgeno (o pasa el ratón) para ver de qué producción viene. Se cambian en la producción o en la ficha del plato.</p>
     <div id="alergList"></div>`;

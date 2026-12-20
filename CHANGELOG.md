@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v215
+- **Embarazo en la carta de alérgenos.** El PDF y la versión para imprimir tienen una columna más, «Embarazo», con un punto naranja en los platos que no se recomiendan en el embarazo, y una nota al pie que explica qué significa y que carnes y pescados se pueden pedir bien hechos.
+
 ## v214
 - **Embarazo.** Cada producción tiene una sección «Riesgos en embarazo» (huevo crudo o poco cuajado, queso blando o sin pasteurizar, embutido o carne curada, pescado o marisco crudo o ahumado, pescado con mucho mercurio y alcohol sin evaporar), y «Y lleva» tiene la suya. La ficha del plato los suma en un recuadro «Embarazo»: «Sin riesgos conocidos en embarazo» o «No recomendado en embarazo», con lo que lo causa y de dónde viene. El punto de carnes y pescados no cuenta: si es para una embarazada, se hacen bien hechos. En el buscador, «embarazo» o «embarazada» deja solo lo que no tiene riesgos. (Nuevas columnas preg_risks en productions y extra_preg_risks en recipes.)
 
