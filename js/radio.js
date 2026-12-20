@@ -177,6 +177,13 @@
     a.onpause = () => { if (current === id && status === 'playing') { status = 'paused'; pausedAt = Date.now(); renderRadio(); } };
 
     if (st.type === 'hls' && !a.canPlayType('application/vnd.apple.mpegurl')) {
+      if (typeof Hls === 'undefined' && typeof loadScriptOnce === 'function' && !window._hlsTried) {
+        // v210: hls.js se descarga la primera vez que hace falta; luego se reintenta esta emisora
+        window._hlsTried = true;
+        loadScriptOnce(HLS_URL).then(() => { if (current === id) { current = null; radioToggle(id); } })
+          .catch(() => { if (current === id) { status = 'error'; renderRadio(); } });
+        return;
+      }
       if (typeof Hls !== 'undefined' && Hls.isSupported()) {
         hls = new Hls();
         hls.on(Hls.Events.ERROR, (evt, data) => {

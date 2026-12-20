@@ -4,6 +4,15 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v210
+- **Botones de la cabecera más grandes en el móvil** (44 × 40 px).
+- **Flecha flotante de volver:** solo aparece al subir por la ficha, para no tapar el texto mientras se lee.
+- **Admin:** cuenta «Platos en carta · N fuera» en vez del total; el botón de admin dice «Salir de admin».
+- **Utilidades:** se oculta el buscador de platos, que no filtraba nada de esas pestañas.
+- **Recetario PDF:** sin emojis ni símbolos que salían mal, y con el precio de cada plato.
+- **Precio mal escrito:** el campo se pone en rojo y avisa de que así no se guarda.
+- **Arranque más rápido:** el generador de PDF y el reproductor de radio HLS se descargan solo cuando hacen falta.
+
 ## v209
 - **Fuera las «raciones».** La lista de producciones y el recetario en PDF ya no muestran raciones: era un dato antiguo que no se podía editar y valía 4 casi siempre.
 

@@ -1450,3 +1450,8 @@ body.dark {
   #recipeList, #productionList { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   #detailPage, #productionDetailPage, #editorPage, #productionEditorPage, #fichasPage, #adminPage { max-width: 680px; margin-left: auto; margin-right: auto; }
 }
+
+/* v210 — Botones de la cabecera más grandes en el móvil (antes 36×30 px; mínimo cómodo para el dedo ~44 px) */
+@media (max-width: 600px) {
+  #eventsBtn, #refreshBtn, #themeBtn { min-width: 44px; min-height: 40px; justify-content: center; }
+}

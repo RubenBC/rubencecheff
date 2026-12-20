@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v209';
+const APP_VERSION = 'v210';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -117,6 +117,36 @@ function authGateOpen() {
 // las 07:30 en punto.
 const DAILY_BRIEF_HOUR = 7, DAILY_BRIEF_MIN = 30;
 const MADRID_LAT = 40.4168, MADRID_LON = -3.7038;
+
+// v210: librerías que casi nunca se usan (PDF y radio HLS) se cargan solo cuando hacen falta
+const _scriptLoads = {};
+function loadScriptOnce(url) {
+  if (!_scriptLoads[url]) _scriptLoads[url] = new Promise((res, rej) => {
+    const el = document.createElement('script');
+    el.src = url; el.async = true;
+    el.onload = () => res(); el.onerror = () => { delete _scriptLoads[url]; rej(new Error('No se pudo cargar ' + url)); };
+    document.head.appendChild(el);
+  });
+  return _scriptLoads[url];
+}
+const JSPDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+const HLS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.15/hls.min.js';
+async function ensureJsPDF() {
+  if (!(window.jspdf && window.jspdf.jsPDF)) { try { await loadScriptOnce(JSPDF_URL); } catch (e) {} }
+  return !!(window.jspdf && window.jspdf.jsPDF);
+}
+// Los PDF usan la fuente estándar (Windows-1252): emojis y símbolos raros salían como basura
+function pdfSafe(t) {
+  return String(t == null ? '' : t)
+    .replace(/[\u2010-\u2015]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
+    .replace(/[^\x00-\xFF\u20AC\u2026\u2022\u2013\u2014]/gu, '').replace(/  +/g, ' ');
+}
+function pdfSafeDoc(doc) {
+  const t = doc.text.bind(doc), sp = doc.splitTextToSize.bind(doc);
+  doc.text = (txt, ...rest) => t(Array.isArray(txt) ? txt.map(pdfSafe) : pdfSafe(txt), ...rest);
+  doc.splitTextToSize = (txt, ...rest) => sp(pdfSafe(txt), ...rest);
+  return doc;
+}
 
 function todayKey(d = new Date()) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -1303,7 +1333,8 @@ function renderRecipeEditor() {
       </div>
       <div class="form-group">
         <div class="form-label">Precio en carta (€)</div>
-        <input class="form-input" type="text" inputmode="decimal" placeholder="Ej.: 15 o 8,50 (vacío si no tiene)" value="${r.price === null || r.price === undefined ? '' : escapeAttr(String(r.price).replace('.', ','))}" oninput="const v=this.value.trim().replace(',', '.'); recipeEditorData.price = v === '' || isNaN(Number(v)) ? null : Number(v);">
+        <input class="form-input" type="text" inputmode="decimal" placeholder="Ej.: 15 o 8,50 (vacío si no tiene)" value="${r.price === null || r.price === undefined ? '' : escapeAttr(String(r.price).replace('.', ','))}" oninput="const v=this.value.trim().replace(',', '.'); const bad = v !== '' && (isNaN(Number(v)) || Number(v) < 0); recipeEditorData.price = v === '' || bad ? null : Number(v); this.style.borderColor = bad ? 'var(--error, #c62828)' : ''; this.nextElementSibling.style.display = bad ? '' : 'none';">
+        <div style="display:none; color:var(--error, #c62828); font-size:12px; margin-top:4px;">Escribe solo el número, por ejemplo 15 o 8,50. Así no se guardará el precio.</div>
       </div>
       <div class="form-group">
         <div class="form-label">Etiquetas</div>
@@ -2335,8 +2366,8 @@ function openAdminPanel(tab) {
 async function adminLogout() {
   radioPreviewStop();
   const ok = await showConfirm({
-    title: 'Cerrar sesión', message: '¿Salir del modo administrador?',
-    confirmText: 'Cerrar sesión', icon: 'logout',
+    title: 'Salir de admin', message: '¿Salir del modo administrador? La tablet sigue con la sesión de cocina.',
+    confirmText: 'Salir de admin', icon: 'logout',
   });
   if (!ok) return;
   await dropAdminSession(); // cierra la de admin y vuelve a la de cocina (o pide la contraseña si no se puede)
@@ -3204,7 +3235,7 @@ function renderAdmin() {
   const resolved = comments.filter(c =>  c.resolved);
 
   document.getElementById('adminStats').innerHTML = `
-    <div class="stat-card"><span class="material-symbols-outlined">menu_book</span><div class="stat-card-num">${recipes.length}</div><div class="stat-card-lbl">Platos</div></div>
+    <div class="stat-card"><span class="material-symbols-outlined">menu_book</span><div class="stat-card-num">${recipes.filter(r => !(r.tags || []).includes(TAG_FUERA_CARTA)).length}</div><div class="stat-card-lbl">Platos en carta${recipes.some(r => (r.tags || []).includes(TAG_FUERA_CARTA)) ? ` <span style="opacity:.75;">· ${recipes.filter(r => (r.tags || []).includes(TAG_FUERA_CARTA)).length} fuera</span>` : ''}</div></div>
     <div class="stat-card"><span class="material-symbols-outlined">blender</span><div class="stat-card-num">${productions.length}</div><div class="stat-card-lbl">Producciones</div></div>
     <div class="stat-card"><span class="material-symbols-outlined">mark_chat_unread</span><div class="stat-card-num">${isAdmin ? pending.length : '—'}</div><div class="stat-card-lbl">Pendientes</div></div>`;
 
@@ -3487,7 +3518,7 @@ async function photoToDataUrl(url) {
 
 async function exportRecetarioPDF() {
   if (_exportingPdf) return;
-  if (!window.jspdf || !window.jspdf.jsPDF) { showToast('No se pudo cargar el generador de PDF'); return; }
+  if (!(await ensureJsPDF())) { showToast('No se pudo cargar el generador de PDF (¿sin conexión?)'); return; }
   const btn = document.getElementById('exportPdfBtn');
   const saveBtn = document.getElementById('exportPdfSaveBtn');
   const setStatus = t => { const el = document.getElementById('exportPdfStatus'); if (el) el.textContent = t; };
@@ -3504,7 +3535,7 @@ async function exportRecetarioPDF() {
   if (btn) btn.disabled = true;
   try {
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const doc = pdfSafeDoc(new jsPDF({ unit: 'mm', format: 'a4' }));
     const W = 210, H = 297, M = 16, CW = W - 2 * M;
     const TEAL = [0, 106, 106], GREY = [95, 105, 105], TEXT = [25, 30, 30];
     let y = M;
@@ -3574,6 +3605,7 @@ async function exportRecetarioPDF() {
       // Datos
       const meta = [];
       // v209: sin «Raciones» (era un dato antiguo, 4 en todos los platos)
+      if (kind === 'recipe' && fmtPrice(it.price)) meta.push('Precio: ' + fmtPrice(it.price)); // v210
       const itAllergens = kind === 'recipe'
         ? recipeAllergens(it)
         : it.allergens;
@@ -4441,7 +4473,8 @@ function setUtilTab(tab) { utilTab = tab; renderFichas(); }
 // En Pedidos hay buscador propio: se oculta el global para no tener dos
 function syncGlobalSearchForUtil() {
   const el = document.getElementById('searchSection');
-  if (el && currentPage === 'fichas') el.style.display = (utilTab === 'pedidos' || utilTab === 'alerg') ? 'none' : '';
+  // v210: en Utilidades el buscador de platos no filtra nada de la pestaña: se oculta en todas
+  if (el && currentPage === 'fichas') el.style.display = 'none';
 }
 
 // ═══════════════════════════════════════
@@ -4893,7 +4926,7 @@ async function resetPedidos() {
 async function sendPedidoPDF() {
   const entries = buildPedidoEntries().entries.filter(e => e.checked);
   if (!entries.length) { showToast('Marca al menos un artículo'); return; }
-  if (!window.jspdf || !window.jspdf.jsPDF) { showToast('No se pudo cargar el generador de PDF'); return; }
+  if (!(await ensureJsPDF())) { showToast('No se pudo cargar el generador de PDF (¿sin conexión?)'); return; }
 
   const btn = document.getElementById('pedSendBtn');
   await runWithLoading(btn, 'Generando…', async () => {
@@ -4955,9 +4988,9 @@ async function sendPedidoPDF() {
     };
 
     // 1ª pasada: medir altura. 2ª pasada: dibujar en una página a medida.
-    const probe = new jsPDF({ unit: 'mm', format: [W, 1200] });
+    const probe = pdfSafeDoc(new jsPDF({ unit: 'mm', format: [W, 1200] }));
     const H = Math.max(layout(probe, false) + M, 60);
-    const doc = new jsPDF({ unit: 'mm', format: [W, H] });
+    const doc = pdfSafeDoc(new jsPDF({ unit: 'mm', format: [W, H] }));
     layout(doc, true);
 
     const safe = `Pedido ${now.toLocaleDateString('es-ES').replace(/\//g, '-')} ${hora.replace(':', '.')}.pdf`;
@@ -5853,13 +5886,16 @@ window.addEventListener('popstate', (e) => {
   };
   document.body.appendChild(fb);
 
-  let ticking = false;
+  let ticking = false, lastY = 0, goingUp = true;
   function update() {
     ticking = false;
+    // v210: solo se enseña al subir (o al parar arriba), para no tapar el texto mientras se lee bajando
+    const y = window.scrollY || document.body.scrollTop || 0;
+    if (Math.abs(y - lastY) > 6) { goingUp = y < lastY; lastY = y; }
     const orig = document.querySelector('#detailPage.active .back-btn, #productionDetailPage.active .back-btn');
     const topbar = document.querySelector('.topbar');
     const barBottom = topbar ? topbar.getBoundingClientRect().bottom : 0;
-    const show = !!orig && orig.getBoundingClientRect().bottom < barBottom + 4;
+    const show = !!orig && orig.getBoundingClientRect().bottom < barBottom + 4 && goingUp;
     if (show) fb.style.top = (barBottom + 10) + 'px';
     fb.classList.toggle('show', show);
   }
