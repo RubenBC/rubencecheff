@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v218';
+const APP_VERSION = 'v219';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -825,7 +825,14 @@ function parseLlevaLine(line) {
   if (!toks.length || ids.some(x => !x)) return { text: line, al: [] };
   return { text: line.slice(0, m.index) + m[2].trim(), al: ids };
 }
-function llevaLines(r) { return String((r && r.extra_text) || '').split('\n').filter(l => l.trim()).map(parseLlevaLine); }
+// v219: cada línea de «Y lleva» puede marcarse «se puede quitar» y tener sus riesgos en embarazo
+// (recipes.lleva_meta, por texto normalizado de la línea). Si se reescribe la línea, se pierde su marca.
+function llevaKey(t) { return _normAlerg(t).replace(/[.\s]+$/, ''); }
+function llevaLines(r) {
+  const meta = (r && r.lleva_meta) || {};
+  return String((r && r.extra_text) || '').split('\n').filter(l => l.trim()).map(parseLlevaLine)
+    .map(x => { const m = meta[llevaKey(x.text)] || {}; return { ...x, key: llevaKey(x.text), rem: !!m.rem, preg: Array.isArray(m.preg) ? m.preg : [] }; });
+}
 function llevaDisplay(r) { return llevaLines(r).map(x => x.text).join('\n'); }
 
 // v213: pesos de ración del plato (de la tabla de Pesos; si cambia allí, cambia aquí)
@@ -857,7 +864,6 @@ function renderPregSelector(selectedIds, onToggleFn) {
 }
 function _toggleIn(arr, id) { arr = arr || []; return arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id]; }
 function toggleProdPreg(id) { prodEditorData.preg_risks = _toggleIn(prodEditorData.preg_risks, id); renderProdEditor(); }
-function toggleRecipeExtraPreg(id) { recipeEditorData.extra_preg_risks = _toggleIn(recipeEditorData.extra_preg_risks, id); renderRecipeEditor(); }
 // Riesgos del plato: Map riesgo → [de dónde viene]
 function recipePregSources(r) {
   const out = new Map();
@@ -866,8 +872,68 @@ function recipePregSources(r) {
     const p = productions.find(x => x.id === rp.production_id);
     if (p) (p.preg_risks || []).forEach(id => add(id, p.name));
   });
-  (r.extra_preg_risks || []).forEach(id => add(id, '«Y lleva»'));
+  const lines = llevaLines(r);
+  lines.forEach(x => x.preg.forEach(id => add(id, x.text.replace(/\.\s*$/, ''))));
+  (r.extra_preg_risks || []).forEach(id => { if (!lines.some(x => x.preg.includes(id))) add(id, '«Y lleva»'); });
   return out;
+}
+// v219: qué se puede quitar. Alérgenos: fijos (azul) o que solo vienen de cosas que se pueden quitar (naranja).
+function recipeAllergenStatus(r) {
+  const fixed = new Set(r.allergens || []), ev = new Set();
+  const excl = r.allergens_excluded || [];
+  recipeProductions.filter(rp => rp.recipe_id === r.id).forEach(rp => {
+    const p = productions.find(x => x.id === rp.production_id); if (!p) return;
+    (p.allergens || []).forEach(a => (rp.removable ? ev : fixed).add(a));
+  });
+  const lines = llevaLines(r), tagged = new Set();
+  lines.forEach(x => x.al.forEach(a => { tagged.add(a); (x.rem ? ev : fixed).add(a); }));
+  (r.extra_allergens || []).forEach(a => { if (!tagged.has(a)) fixed.add(a); }); // marcado sin línea: fijo
+  excl.forEach(a => { fixed.delete(a); ev.delete(a); });
+  fixed.forEach(a => ev.delete(a));
+  return { fixed, ev };
+}
+// Embarazo para la carta: 'apto', 'sin' (apto quitando algo; label «Sin …») o 'no'
+function _quitarCorto(t) {
+  const n = _normAlerg(t);
+  const k = [['grana', 'queso'], ['queso', 'queso'], ['burrata', 'queso'], ['feta', 'queso'], ['mojama', 'mojama'], ['anchoa', 'anchoa'], ['pesto', 'pesto'], ['bacon', 'bacon'], ['huevo', 'huevo'], ['salsa', 'salsa'], ['jamon', 'jamón'], ['atun', 'atún']].find(([w]) => n.includes(w));
+  return k ? k[1] : n.split(/[ ,]/)[0];
+}
+function recipePregStatus(r) {
+  let fixed = false; const ev = [];
+  recipeProductions.filter(rp => rp.recipe_id === r.id).forEach(rp => {
+    const p = productions.find(x => x.id === rp.production_id);
+    if (p && (p.preg_risks || []).length) { if (rp.removable) ev.push(p.name); else fixed = true; }
+  });
+  const lines = llevaLines(r);
+  lines.forEach(x => { if (x.preg.length) { if (x.rem) ev.push(x.text); else fixed = true; } });
+  if ((r.extra_preg_risks || []).some(id => !lines.some(x => x.preg.includes(id)))) fixed = true;
+  if (fixed) return { k: 'no', label: 'No apto' };
+  if (!ev.length) return { k: 'apto', label: 'Apto' };
+  const w = [...new Set(ev.map(_quitarCorto))];
+  return { k: 'sin', label: 'Sin ' + (w.length > 1 ? w.slice(0, -1).join(', ') + ' ni ' + w[w.length - 1] : w[0]) };
+}
+function toggleLlevaRem(key) {
+  const m = { ...(recipeEditorData.lleva_meta || {}) }; const cur = m[key] || { rem: false, preg: [] };
+  m[key] = { ...cur, rem: !cur.rem }; recipeEditorData.lleva_meta = m; renderRecipeEditor();
+}
+function toggleLlevaPreg(key, risk) {
+  const m = { ...(recipeEditorData.lleva_meta || {}) }; const cur = m[key] || { rem: false, preg: [] };
+  m[key] = { ...cur, preg: _toggleIn(cur.preg, risk) }; recipeEditorData.lleva_meta = m; renderRecipeEditor();
+}
+// Al guardar: quita marcas de líneas que ya no existen y deja extra_preg_risks = suma de los riesgos de las líneas
+function syncLlevaMeta(r) {
+  const lines = llevaLines(r), meta = {};
+  lines.forEach(x => { if (x.rem || x.preg.length) meta[x.key] = { rem: x.rem, preg: x.preg }; });
+  r.lleva_meta = meta;
+  const fromLines = [...new Set(lines.flatMap(x => x.preg))];
+  if (fromLines.length || !(r.extra_preg_risks || []).length) r.extra_preg_risks = fromLines;
+}
+async function toggleProdRemovable(rpId) {
+  const rp = recipeProductions.find(x => x.id === rpId); if (!rp) return;
+  const val = !rp.removable;
+  const { error } = await sb.from('recipe_productions').update({ removable: val }).eq('id', rpId);
+  if (error) { console.error(error); if (!handleAuthError(error)) showToast('No se pudo guardar'); return; }
+  rp.removable = val; renderRecipeDetail();
 }
 function pregRisksOf(it) { return productions.includes(it) ? (it.preg_risks || []) : [...recipePregSources(it).keys()]; }
 function renderPregBlock(map) {
@@ -1176,6 +1242,9 @@ function renderRecipeDetail() {
               <div style="display:flex; gap:4px; flex-wrap:wrap;">${tagChipsHtml(p, 10)}</div>
             </div>
           </div>
+          ${(() => { const rel = linkedRels.find(x => x.production_id === p.id) || {};
+            return isAdmin ? `<button type="button" class="chip ${rel.removable ? 'active' : ''}" style="font-size:11px; white-space:nowrap;" onclick="event.stopPropagation(); toggleProdRemovable('${escapeAttr(rel.id || '')}')">Se puede quitar</button>`
+              : (rel.removable ? '<span style="font-size:11px; color:var(--text2); white-space:nowrap;">se puede quitar</span>' : ''); })()}
           <span class="material-symbols-outlined" style="color:var(--outline);" onclick="showProdDetail('${p.id}')">chevron_right</span>
         </div>`).join('')
     : r.no_productions
@@ -1423,7 +1492,7 @@ function renderRecipeEditor() {
     <div class="card">
       <div class="section-title" style="margin-bottom:6px;"><span class="material-symbols-outlined">add_circle</span> Y lleva</div>
       <p style="font-size:12px; color:var(--text2); margin-bottom:10px; line-height:1.4;">Lo que lleva el plato y no es una producción (pan de aceite, tostas…). Solo se ve en la ficha si tiene algo escrito. Una cosa por línea y, al final, sus alérgenos entre paréntesis: «Burrata (lácteos).». El paréntesis no se ve en la ficha; sirve para decir de dónde viene cada alérgeno.</p>
-      <textarea class="form-textarea" rows="3" placeholder="Ej.: Pan de aceite (gluten)." oninput="recipeEditorData.extra_text=this.value">${escapeHtml(r.extra_text || '')}</textarea>
+      <textarea class="form-textarea" rows="3" placeholder="Ej.: Pan de aceite (gluten)." oninput="recipeEditorData.extra_text=this.value" onchange="renderRecipeEditor()">${escapeHtml(r.extra_text || '')}</textarea>
       <div class="form-label" style="margin:12px 0 8px;">Alérgenos de lo que lleva</div>
       ${renderAllergenSelector(r.extra_allergens || [], 'toggleRecipeExtraAllergen')}
       ${(() => {
@@ -1433,8 +1502,19 @@ function renderRecipeEditor() {
         const lab = ids => ids.map(id => (ALLERGENS.find(a => a.id === id) || {}).label || id).join(', ');
         return (sinLinea.length || sinMarcar.length) ? `<p style="font-size:12px; color:var(--danger, #c0392b); margin-top:8px; line-height:1.4;">${sinLinea.length ? `Marcado sin línea que lo explique: ${escapeHtml(lab(sinLinea))}. ` : ''}${sinMarcar.length ? `En un paréntesis pero sin marcar arriba (no cuenta como alérgeno del plato): ${escapeHtml(lab(sinMarcar))}.` : ''}</p>` : '';
       })()}
-      <div class="form-label" style="margin:12px 0 8px;">Riesgos en embarazo de lo que lleva</div>
-      ${renderPregSelector(r.extra_preg_risks || [], 'toggleRecipeExtraPreg')}
+      ${(() => {
+        const ls = llevaLines(r);
+        if (!ls.length) return '';
+        return `<div class="form-label" style="margin:14px 0 6px;">Cada línea: ¿se puede quitar? y riesgos en embarazo</div>
+        <p style="font-size:12px; color:var(--text2); margin:0 0 8px; line-height:1.4;">«Se puede quitar» sale en la carta de alérgenos como «se puede preparar sin él (consulte a cocina)». Si cambias el texto de una línea, vuelve a marcarla.</p>
+        ${ls.map(x => `<div style="border:1px solid var(--outline-variant, #ddd); border-radius:10px; padding:8px 10px; margin-bottom:8px;">
+          <div style="display:flex; align-items:center; gap:8px; justify-content:space-between;">
+            <span style="font-size:13px; font-weight:600;">${escapeHtml(x.text.replace(/\.\s*$/, ''))}</span>
+            <button type="button" class="chip ${x.rem ? 'active' : ''}" onclick="toggleLlevaRem('${escapeAttr(x.key)}')">Se puede quitar</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${PREG_RISKS.map(pr => `<button type="button" class="chip ${x.preg.includes(pr.id) ? 'active' : ''}" style="font-size:11px;" onclick="toggleLlevaPreg('${escapeAttr(x.key)}','${pr.id}')">${pr.emoji} ${escapeHtml(pr.label)}</button>`).join('')}</div>
+        </div>`).join('')}`;
+      })()}
     </div>`;
 }
 
@@ -1548,7 +1628,7 @@ const FIELD_LABELS = {
   name: 'Nombre', plating: 'Descripción', extra_text: 'Y lleva', extra_allergens: 'Alérgenos de «Y lleva»',
   tags: 'Etiquetas', price: 'Precio', photo: 'Foto', photo_thumb: 'Foto', no_productions: 'Sin producciones',
   allergens: 'Alérgenos', allergens_excluded: 'Alérgenos excluidos', description: 'Descripción',
-  preg_risks: 'Riesgos en embarazo', extra_preg_risks: 'Riesgos en embarazo de «Y lleva»',
+  preg_risks: 'Riesgos en embarazo', extra_preg_risks: 'Riesgos en embarazo de «Y lleva»', lleva_meta: 'Se puede quitar / riesgos por línea',
   ingredients: 'Ingredientes', steps: 'Pasos', servings: 'Raciones', category: 'Categoría', weight_ids: 'Pesos de ración'
 };
 const _same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -1594,6 +1674,7 @@ async function mergeBeforeSave(table, origin, mine, kindLabel) {
 
 async function saveRecipe() {
   recipeEditorData.name = (recipeEditorData.name || '').trim();
+  syncLlevaMeta(recipeEditorData); // v219
   if (!recipeEditorData.name) { showToast('El nombre es obligatorio'); return; }
   // Desde la v163 el plato no tiene receta propia: sus ingredientes y pasos
   // antiguos se conservan tal cual en la base de datos (no se editan ni se borran).
@@ -1747,8 +1828,9 @@ async function saveLinkProductions() {
       const { error: delErr } = await sb.from('recipe_productions').delete().in('id', toRemove);
       if (delErr) throw delErr;
     }
+    const prevRem = new Map(recipeProductions.filter(rp => rp.recipe_id === linkingRecipeId).map(rp => [rp.production_id, !!rp.removable]));
     recipeProductions = recipeProductions.filter(rp => rp.recipe_id !== linkingRecipeId);
-    selectedProdIds.forEach((pid, i) => recipeProductions.push({ id: `${linkingRecipeId}_${pid}`, recipe_id: linkingRecipeId, production_id: pid, sort_order: i }));
+    selectedProdIds.forEach((pid, i) => recipeProductions.push({ id: `${linkingRecipeId}_${pid}`, recipe_id: linkingRecipeId, production_id: pid, sort_order: i, removable: prevRem.get(pid) || false }));
     return true;
   }).catch(err => { console.error(err); if (!handleAuthError(err)) showToast('Error al guardar los vínculos'); return false; });
   if (!ok) return;
@@ -4607,13 +4689,17 @@ function alergCartaItems(scope) {
     .filter(r => !(r.tags || []).includes(TAG_FUERA_CARTA))
     .filter(r => scope === 'all' || (r.tags || []).includes(scope))
     .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base', numeric: true }))
-    .map(r => ({ name: r.name, al: new Set(recipeAllergens(r)), preg: recipePregSources(r).size > 0 }));
+    .map(r => { const st = recipeAllergenStatus(r); return { name: r.name, al: st.fixed, ev: st.ev, preg: recipePregStatus(r) }; });
 }
 function alergScopeLabel(scope) { return (alergScopeOptions().find(o => o.id === scope) || {}).label || 'Toda la carta'; }
 function fechaLarga(d = new Date()) { return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); }
 const ALERG_PDF_NOTE = 'Si tiene alguna alergia o intolerancia alimentaria, consulte al personal antes de pedir.';
-// v215: columna «Embarazo» (v216: con el texto «No apto»)
-const PREG_PDF_NOTE = 'Embarazo: «No apto» indica que el plato lleva algo que no se recomienda en el embarazo (huevo crudo, queso blando o sin pasteurizar, embutido curado, pescado crudo, ahumado o con mucho mercurio, o alcohol). Carnes y pescados se pueden pedir bien hechos.';
+// v219: leyenda de colores. Azul = lo lleva; aro naranja = se puede preparar sin él (siempre preguntando a cocina);
+// Embarazo: Apto / Sin … (apto quitando eso) / No apto.
+const ALERG_PDF_WARN = 'IMPORTANTE: aunque un alérgeno figure como que se puede quitar, pregunte siempre antes al personal de cocina. Al retirar un ingrediente puede quedar contacto cruzado y no se garantiza que el plato quede libre de ese alérgeno.';
+const ALERG_PDF_WARN_CORTO = 'IMPORTANTE: aunque figure que se puede quitar, pregunte siempre antes a cocina: puede quedar contacto cruzado.';
+const PREG_PDF_NOTE = 'Embarazo: «No apto» = lleva algo que no se recomienda en el embarazo (huevo crudo, queso blando o sin pasteurizar, embutido curado, pescado crudo, ahumado o con mucho mercurio, o alcohol). «Sin …» = apto quitando lo indicado. Carnes y pescados se pueden pedir bien hechos.';
+const PREG_PILL = { apto: { bg: [220, 252, 231], fg: [21, 128, 61], css: 'background:#dcfce7;color:#15803d' }, sin: { bg: [254, 243, 199], fg: [146, 64, 14], css: 'background:#fef3c7;color:#92400e' }, no: { bg: [254, 226, 226], fg: [185, 28, 28], css: 'background:#fee2e2;color:#b91c1c' } };
 
 async function buildAlergPDF(scope) {
   if (!(await ensureJsPDF())) { showToast('No se pudo cargar el generador de PDF (¿sin conexión?)'); return null; }
@@ -4622,61 +4708,76 @@ async function buildAlergPDF(scope) {
   const { jsPDF } = window.jspdf;
   const doc = pdfSafeDoc(new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' }));
   const W = 297, H = 210, M = 10;
-  const nameW = 106, colW = (W - 2 * M - nameW) / (ALLERGENS.length + 1);
-  const ORANGE = [194, 65, 12];
-  const headH = 27, rowH = 5.4;
-  const PRIMARY = [30, 58, 138], GREY = [110, 110, 120], LINE = [215, 218, 228], ZEBRA = [244, 246, 251];
+  const nameW = 90, pregW = 24, colW = (W - 2 * M - nameW - pregW) / ALLERGENS.length;
+  const headH = 27, rowH = 5.6, TOP = 31, FOOT = 26;
+  const PRIMARY = [30, 58, 138], GREY = [110, 110, 120], LINE = [215, 218, 228], ZEBRA = [244, 246, 251], AMBER = [217, 119, 6];
   let y = 0, page = 0;
   const title = 'Carta de alérgenos' + (scope === 'all' ? '' : ' · ' + alergScopeLabel(scope));
+  const pill = (k, t, x, cy, w) => {
+    const c = PREG_PILL[k]; doc.setFillColor(...c.bg); doc.roundedRect(x, cy - 2.3, w, 4.6, 1.2, 1.2, 'F');
+    doc.setTextColor(...c.fg); doc.setFont('helvetica', 'bold'); let fs = 7.4; doc.setFontSize(fs);
+    while (doc.getTextWidth(t) > w - 1.5 && fs > 5) { fs -= 0.2; doc.setFontSize(fs); }
+    doc.text(t, x + w / 2, cy + 1, { align: 'center' });
+  };
+  const legend = top => {
+    doc.setFontSize(8); doc.setFont('helvetica', 'normal'); doc.setTextColor(40, 40, 50); let x = M;
+    doc.setFillColor(...PRIMARY); doc.circle(x + 1.7, top, 1.7, 'F'); doc.text('Lleva el alérgeno', x + 5, top + 1.1); x += 5 + doc.getTextWidth('Lleva el alérgeno') + 7;
+    doc.setDrawColor(...AMBER); doc.setLineWidth(0.6); doc.setFillColor(255, 255, 255); doc.circle(x + 1.7, top, 1.5, 'FD');
+    doc.text('Lo lleva, se puede preparar sin él (pregunte antes a cocina)', x + 5, top + 1.1); x += 5 + doc.getTextWidth('Lo lleva, se puede preparar sin él (pregunte antes a cocina)') + 7;
+    [['apto', 'Apto', 'Apto para embarazadas'], ['sin', 'Sin …', 'Apto quitando lo indicado'], ['no', 'No apto', 'No recomendado en embarazo']].forEach(([k, t, d]) => {
+      pill(k, t, x, top, 14); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(40, 40, 50);
+      doc.text(d, x + 16, top + 1.1); x += 16 + doc.getTextWidth(d) + 5;
+    });
+  };
   const header = () => {
     page++;
     if (page > 1) doc.addPage();
     doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(...PRIMARY);
-    doc.text(title, M, 14);
+    doc.text(title, M, 13);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GREY);
-    doc.text('Actualizada el ' + fechaLarga(), W - M, 14, { align: 'right' });
-    // cabecera de columnas (nombres en vertical)
-    const top = 20;
-    doc.setFillColor(...PRIMARY); doc.rect(M, top, W - 2 * M, headH, 'F');
+    doc.text('Actualizada el ' + fechaLarga(), W - M, 13, { align: 'right' });
+    legend(19.5);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.6); doc.setTextColor(185, 28, 28);
+    doc.text(ALERG_PDF_WARN_CORTO, M, 26.3);
+    doc.setFillColor(...PRIMARY); doc.rect(M, TOP, W - 2 * M, headH, 'F');
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-    doc.text('Plato', M + 3, top + headH - 4);
+    doc.text('Plato', M + 3, TOP + headH - 4);
     doc.setFontSize(8);
-    ALLERGENS.forEach((a, i) => {
-      const x = M + nameW + i * colW + colW / 2 + 1.2;
-      doc.text(a.label, x, top + headH - 2.5, { angle: 90 });
-    });
-    doc.text('Embarazo', M + nameW + ALLERGENS.length * colW + colW / 2 + 1.2, top + headH - 2.5, { angle: 90 });
-    y = top + headH;
+    ALLERGENS.forEach((a, i) => doc.text(a.label, M + nameW + i * colW + colW / 2 + 1.2, TOP + headH - 2.5, { angle: 90 }));
+    doc.setFontSize(9); doc.text('Embarazo', M + nameW + ALLERGENS.length * colW + pregW / 2, TOP + headH - 4, { align: 'center' });
+    y = TOP + headH;
   };
   header();
   items.forEach((it, idx) => {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4);
     const lines = doc.splitTextToSize(it.name, nameW - 5).slice(0, 2);
-    const h = Math.max(rowH, lines.length * 3.4 + 2.2);
-    if (y + h > H - 20) { header(); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); }
+    const h = Math.max(rowH, lines.length * 3.4 + 2.4);
+    if (y + h > H - FOOT) { header(); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); }
     if (idx % 2 === 0) { doc.setFillColor(...ZEBRA); doc.rect(M, y, W - 2 * M, h, 'F'); }
     doc.setTextColor(30, 30, 40);
-    lines.forEach((l, k) => doc.text(l, M + 3, y + 3.8 + k * 3.4));
+    lines.forEach((l, k) => doc.text(l, M + 3, y + 3.9 + k * 3.4));
     ALLERGENS.forEach((a, i) => {
-      if (!it.al.has(a.id)) return;
-      const cx = M + nameW + i * colW + colW / 2;
-      doc.setFillColor(...PRIMARY); doc.circle(cx, y + h / 2, 1.7, 'F');
+      const cx = M + nameW + i * colW + colW / 2, cy = y + h / 2;
+      if (it.al.has(a.id)) { doc.setFillColor(...PRIMARY); doc.circle(cx, cy, 1.7, 'F'); }
+      else if (it.ev.has(a.id)) { doc.setDrawColor(...AMBER); doc.setLineWidth(0.6); doc.setFillColor(255, 255, 255); doc.circle(cx, cy, 1.5, 'FD'); }
     });
-    if (it.preg) { doc.setFont('helvetica', 'bold'); doc.setFontSize(6.8); doc.setTextColor(...ORANGE); doc.text('No apto', M + nameW + ALLERGENS.length * colW + colW / 2, y + h / 2 + 1.1, { align: 'center' }); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); }
+    pill(it.preg.k, it.preg.label, M + nameW + ALLERGENS.length * colW + 1.5, y + h / 2, pregW - 3);
     doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(M, y + h, W - M, y + h);
     y += h;
   });
-  // líneas verticales finas entre columnas y pie, en cada página
   const total = doc.getNumberOfPages();
   for (let p = 1; p <= total; p++) {
     doc.setPage(p);
-    const bottom = p === total ? y : H - 20;
+    const bottom = p === total ? y : H - FOOT;
     doc.setDrawColor(...LINE); doc.setLineWidth(0.15);
-    for (let i = 0; i <= ALLERGENS.length + 1; i++) { const x = M + nameW + i * colW; doc.line(x, 20 + headH, x, bottom); }
+    for (let i = 0; i <= ALLERGENS.length; i++) { const x = M + nameW + i * colW; doc.line(x, TOP + headH, x, bottom); }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GREY);
+    doc.text(doc.splitTextToSize(PREG_PDF_NOTE, W - 2 * M).slice(0, 2), M, H - 19);
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(185, 28, 28);
+    doc.text(doc.splitTextToSize(ALERG_PDF_WARN, W - 2 * M - 30).slice(0, 2), M, H - 12);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GREY);
-    doc.text(ALERG_PDF_NOTE, M, H - 8);
-    doc.setFontSize(7.5); doc.text(doc.splitTextToSize(PREG_PDF_NOTE, W - 2 * M - 30).slice(0, 2), M, H - 15.5);
-    doc.text(`Página ${p} de ${total}`, W - M, H - 8, { align: 'right' });
+    doc.text(ALERG_PDF_NOTE, M, H - 5);
+    doc.text(`Página ${p} de ${total}`, W - M, H - 5, { align: 'right' });
   }
   const name = `Alérgenos ${scope === 'all' ? 'carta' : alergScopeLabel(scope)} ${todayKey()}.pdf`;
   return { blob: doc.output('blob'), name };
@@ -4710,33 +4811,41 @@ function printAlergCarta() {
   const items = alergCartaItems(scope);
   if (!items.length) { showToast('No hay platos en esa selección'); return; }
   const title = 'Carta de alérgenos' + (scope === 'all' ? '' : ' · ' + alergScopeLabel(scope));
+  const pill = (k, t) => `<span class="pill" style="${PREG_PILL[k].css}">${escapeHtml(t)}</span>`;
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>
   @page { size: A4 landscape; margin: 10mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { font-family: Inter, Arial, sans-serif; color: #1e1e28; margin: 0; }
-  header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
   h1 { font-size: 20px; color: #1e3a8a; margin: 0; }
   .date { font-size: 11px; color: #6e6e78; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 11px; margin: 4px 0; }
+  .legend span.i { display: inline-flex; align-items: center; gap: 6px; }
+  .warn { font-size: 11px; font-weight: 700; color: #b91c1c; margin: 2px 0 6px; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   thead { display: table-header-group; }
   th { background: #1e3a8a; color: #fff; font-size: 10px; font-weight: 700; padding: 4px 2px; }
   th.al { height: 92px; vertical-align: bottom; }
   th.al span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
-  th.dish { width: 31%; text-align: left; padding-left: 8px; vertical-align: bottom; }
+  th.dish { width: 30%; text-align: left; padding-left: 8px; vertical-align: bottom; }
+  th.preg { width: 9%; vertical-align: bottom; }
   td { border-bottom: 1px solid #d7dae4; font-size: 11px; padding: 4px 2px; text-align: center; }
   td.dish { text-align: left; padding-left: 8px; }
   tr:nth-child(even) td { background: #f4f6fb; }
   tr { page-break-inside: avoid; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1e3a8a; }
-  .noapto { color: #c2410c; font-weight: 700; font-size: 9px; white-space: nowrap; }
-  .pregnote { margin-top: 4px; font-size: 10px; }
-  footer { margin-top: 8px; font-size: 11px; color: #6e6e78; }
+  .ring { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #d97706; background: #fff; }
+  .pill { display: inline-block; padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  footer { margin-top: 8px; font-size: 10.5px; color: #6e6e78; }
+  footer .warn { margin-top: 4px; }
 </style></head><body>
 <header><h1>${escapeHtml(title)}</h1><div class="date">Actualizada el ${escapeHtml(fechaLarga())}</div></header>
-<table><thead><tr><th class="dish">Plato</th>${ALLERGENS.map(a => `<th class="al"><span>${escapeHtml(a.label)}</span></th>`).join('')}<th class="al"><span>Embarazo</span></th></tr></thead>
-<tbody>${items.map(it => `<tr><td class="dish">${escapeHtml(it.name)}</td>${ALLERGENS.map(a => `<td>${it.al.has(a.id) ? '<span class="dot"></span>' : ''}</td>`).join('')}<td>${it.preg ? '<span class="noapto">No apto</span>' : ''}</td></tr>`).join('')}</tbody></table>
-<footer>${escapeHtml(ALERG_PDF_NOTE)}<div class="pregnote">${escapeHtml(PREG_PDF_NOTE)}</div></footer>
+<div class="legend"><span class="i"><span class="dot"></span>Lleva el alérgeno</span><span class="i"><span class="ring"></span>Lo lleva, se puede preparar sin él (pregunte antes a cocina)</span><span class="i">${pill('apto', 'Apto')} Apto para embarazadas</span><span class="i">${pill('sin', 'Sin …')} Apto quitando lo indicado</span><span class="i">${pill('no', 'No apto')} No recomendado en embarazo</span></div>
+<div class="warn">${escapeHtml(ALERG_PDF_WARN)}</div>
+<table><thead><tr><th class="dish">Plato</th>${ALLERGENS.map(a => `<th class="al"><span>${escapeHtml(a.label)}</span></th>`).join('')}<th class="preg">Embarazo</th></tr></thead>
+<tbody>${items.map(it => `<tr><td class="dish">${escapeHtml(it.name)}</td>${ALLERGENS.map(a => `<td>${it.al.has(a.id) ? '<span class="dot"></span>' : it.ev.has(a.id) ? '<span class="ring"></span>' : ''}</td>`).join('')}<td>${pill(it.preg.k, it.preg.label)}</td></tr>`).join('')}</tbody></table>
+<footer>${escapeHtml(PREG_PDF_NOTE)}<div class="warn">${escapeHtml(ALERG_PDF_WARN)}</div>${escapeHtml(ALERG_PDF_NOTE)}</footer>
 <script>window.onload = () => setTimeout(() => window.print(), 300);<\/script>
 </body></html>`;
   const w = window.open('', '_blank');
@@ -4763,7 +4872,7 @@ function renderAlergTab() {
         <button class="btn-pill filled" onclick="shareAlergPDF()"><span class="material-symbols-outlined" style="font-size:16px;">share</span> PDF</button>
         <button class="btn-pill ghost" onclick="printAlergCarta()"><span class="material-symbols-outlined" style="font-size:16px;">print</span> Imprimir</button>
       </div>
-      <div class="alerg-print-hint">Tabla de platos con los 14 alérgenos y la columna Embarazo, siempre con los datos actuales. Para enviarla (WhatsApp, correo…) o imprimirla.</div>
+      <div class="alerg-print-hint">Tabla de platos con los 14 alérgenos (azul: lo lleva; naranja: se puede preparar sin él) y la columna Embarazo, siempre con los datos actuales. Para enviarla (WhatsApp, correo…) o imprimirla.</div>
     </div>
     <p class="alerg-hint">Solo informativo. Toca un alérgeno (o pasa el ratón) para ver de qué producción viene. Se cambian en la producción o en la ficha del plato.</p>
     <div id="alergList"></div>`;
@@ -4775,11 +4884,11 @@ function onAlergSearch(v) { alergQuery = v || ''; renderAlergList(); }
 function alergOrigen(rid, aid) {
   const r = recipes.find(x => x.id === rid); if (!r) return [];
   const out = recipeProductions.filter(rp => rp.recipe_id === rid)
-    .map(rp => productions.find(p => p.id === rp.production_id))
-    .filter(p => p && (p.allergens || []).includes(aid)).map(p => p.name);
+    .map(rp => ({ p: productions.find(p => p.id === rp.production_id), rem: rp.removable }))
+    .filter(o => o.p && (o.p.allergens || []).includes(aid)).map(o => o.p.name + (o.rem ? ' (se puede quitar)' : ''));
   if ((r.allergens || []).includes(aid)) out.push('Marcado en el plato');
   if ((r.extra_allergens || []).includes(aid)) {
-    const ls = llevaLines(r).filter(x => x.al.includes(aid)).map(x => 'Y lleva: ' + x.text.replace(/\.\s*$/, ''));
+    const ls = llevaLines(r).filter(x => x.al.includes(aid)).map(x => 'Y lleva: ' + x.text.replace(/\.\s*$/, '') + (x.rem ? ' (se puede quitar)' : ''));
     if (ls.length) out.push(...ls); else out.push('Y lleva (no es producción)');
   }
   return out;

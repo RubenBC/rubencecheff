@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v219
+- **«Se puede quitar».** En la ficha del plato (admin), cada producción tiene un botón «Se puede quitar», y en el editor cada línea de «Y lleva» tiene el suyo y sus propios riesgos en embarazo (sustituye al selector general de riesgos de «Y lleva»). Al tocar un alérgeno en la ficha se ve si viene de algo que se puede quitar. (Nuevas columnas removable en recipe_productions y lleva_meta en recipes.)
+- **Carta de alérgenos con colores.** Círculo azul: lo lleva. Aro naranja: lo lleva, pero se puede preparar sin él. Columna Embarazo: «Apto» (verde), «Sin …» (ámbar, apto quitando lo indicado) o «No apto» (rojo). Leyenda arriba y aviso en rojo: aunque figure que se puede quitar, hay que preguntar siempre antes a cocina.
+
 ## v218
 - **Limpieza.** Quitado lo que dejó de usarse al borrar etiquetas: la estrella verde de «Nuevo en carta», las franjas de color de Carnes, Aves, Pescados y Postres (siguen las de Vegetariano y Vegano), los grupos de filtro de esas etiquetas y una función y dos variables sin uso. Sin cambios visibles.
 
