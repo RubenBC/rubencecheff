@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v208';
+const APP_VERSION = 'v209';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -1779,7 +1779,7 @@ function renderProductions() {
     return;
   }
 
-  // Filas compactas (sin foto): raciones, ingredientes y en cuántos platos se usa
+  // Filas compactas (sin foto): ingredientes y en cuántos platos se usa (v209: sin raciones)
   const usedIn = id => recipeProductions.filter(rp => rp.production_id === id).length;
   list.innerHTML = filterRow + filtered.map(p => {
     const n = usedIn(p.id), ni = (p.ingredients || []).length;
@@ -1788,7 +1788,6 @@ function renderProductions() {
       <div class="prod-row-main">
         <h3>${escapeHtml(p.name)}</h3>
         <div class="prod-row-meta">
-          <span><span class="material-symbols-outlined">scale</span>${p.servings || 1} ${(p.servings || 1) === 1 ? 'ración' : 'raciones'}</span>
           <span><span class="material-symbols-outlined">grocery</span>${ni} ${ni === 1 ? 'ingrediente' : 'ingredientes'}</span>
           ${n > 0
             ? `<span><span class="material-symbols-outlined">restaurant</span>${n === 1 ? 'en 1 plato' : 'en ' + n + ' platos'}</span>`
@@ -3574,7 +3573,7 @@ async function exportRecetarioPDF() {
 
       // Datos
       const meta = [];
-      if (kind === 'recipe' && it.servings) meta.push(`Raciones: ${it.servings}`);
+      // v209: sin «Raciones» (era un dato antiguo, 4 en todos los platos)
       const itAllergens = kind === 'recipe'
         ? recipeAllergens(it)
         : it.allergens;

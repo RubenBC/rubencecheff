@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v209
+- **Fuera las «raciones».** La lista de producciones y el recetario en PDF ya no muestran raciones: era un dato antiguo que no se podía editar y valía 4 casi siempre.
+
 ## v208
 - **Casilla «Sin producciones»** del editor de plato, alineada con su texto.
 - **Mensaje cuando no hay resultados** según el caso (etiquetas, búsqueda o las dos), con botón «Quitar etiquetas».
