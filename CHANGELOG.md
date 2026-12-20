@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v216
+- **Etiqueta «No apto embarazo».** Es automática: la app se la pone a los platos que tienen algún riesgo en embarazo (en sus producciones o en «Y lleva») y se la quita cuando dejan de tenerlo. Se ve y se filtra como las demás etiquetas, pero no se elige a mano ni se puede borrar.
+- **Carta de alérgenos:** la columna Embarazo pone «No apto» en texto en vez del punto naranja.
+
 ## v215
 - **Embarazo en la carta de alérgenos.** El PDF y la versión para imprimir tienen una columna más, «Embarazo», con un punto naranja en los platos que no se recomiendan en el embarazo, y una nota al pie que explica qué significa y que carnes y pescados se pueden pedir bien hechos.
 
