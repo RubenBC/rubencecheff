@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v223
+- **Carta de alérgenos:** el nombre vertical «Frutos de cáscara» ya no se sale por arriba de la cabecera azul (se encoge si no cabe).
+
 ## v222
 - **«Se puede quitar» fuera del editor.** El editor del plato vuelve a ser como antes: sin botones de «Se puede quitar» ni riesgos de embarazo por línea. Lo que se puede quitar se decide en la nota de Obsidian «Se puede quitar» y se pasa a la base de datos; la carta de alérgenos con colores y la columna Embarazo siguen funcionando igual.
 

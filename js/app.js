@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v222';
+const APP_VERSION = 'v223';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -4693,8 +4693,10 @@ async function buildAlergPDF(scope) {
     doc.setFillColor(...PRIMARY); doc.rect(M, TOP, W - 2 * M, headH, 'F');
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
     doc.text('Plato', M + 3, TOP + headH - 4);
-    doc.setFontSize(8);
-    ALLERGENS.forEach((a, i) => doc.text(a.label, M + nameW + i * colW + colW / 2 + 1.2, TOP + headH - 2.5, { angle: 90 }));
+    ALLERGENS.forEach((a, i) => { // v223: el texto vertical se encoge si no cabe en la cabecera
+      let fs = 8; doc.setFontSize(fs); while (doc.getTextWidth(a.label) > headH - 4 && fs > 6) { fs -= 0.25; doc.setFontSize(fs); }
+      doc.text(a.label, M + nameW + i * colW + colW / 2 + 1.2, TOP + headH - 2.5, { angle: 90 });
+    });
     doc.setFontSize(9); doc.text('Embarazo', M + nameW + ALLERGENS.length * colW + pregW / 2, TOP + headH - 4, { align: 'center' });
     y = TOP + headH;
   };
