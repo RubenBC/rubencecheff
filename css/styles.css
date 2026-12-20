@@ -1482,3 +1482,9 @@ body.dark .btn-pill.top-timer { background: #3949ab; color: #fff; }
 .alerg-print-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .alerg-print-row .form-input { margin: 0; padding: 8px 10px; }
 .alerg-print-hint { font-size: 12px; color: var(--text2); margin-top: 8px; }
+
+/* v213 — Pesos de ración en la ficha del plato */
+.weight-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--outline-light); font-size: 14px; }
+.weight-row:last-child { border-bottom: none; }
+.weight-row b { font-variant-numeric: tabular-nums; color: var(--primary); white-space: nowrap; }
+.weight-note { font-size: 12px; color: var(--text2); }

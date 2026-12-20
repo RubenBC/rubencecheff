@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v213
+- **Pesos de ración en la ficha del plato.** Nuevo recuadro «Pesos de ración» con los pesos de la tabla de Pesos que lleva cada plato (por ejemplo, Lomo de bacalao: Bacalao 200 g · Arroz limón 120 g). Si se cambia un peso en Utilidades, se cambia solo en el plato. En el editor se eligen con botones. También salen en el recetario PDF. (Nueva columna weight_ids en recipes.)
+
 ## v212
 - **Carta de alérgenos para enviar o imprimir.** En Utilidades → Alérgenos: elige toda la carta, Room service o Menú infantil y pulsa «PDF» (se comparte por WhatsApp, correo… o se descarga) o «Imprimir» (impresora o «Guardar como PDF»). Es una tabla de platos con los 14 alérgenos, con los datos actuales, la fecha y un aviso para consultar al personal. No incluye los fuera de carta.
 
