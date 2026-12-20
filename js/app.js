@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v213';
+const APP_VERSION = 'v214';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -332,6 +332,17 @@ const ALLERGENS = [
   { id: 'sulfitos',   label: 'Sulfitos',          emoji: '🍷' },
   { id: 'altramuces', label: 'Altramuces',        emoji: '🫛' },
   { id: 'moluscos',   label: 'Moluscos',          emoji: '🐚' },
+];
+
+// v214: riesgos en embarazo (criterios de la AESAN). Se marcan en cada producción y en «Y lleva»;
+// el plato los suma. El punto de carnes y pescados no cuenta: si es para una embarazada se hacen bien hechos al momento.
+const PREG_RISKS = [
+  { id: 'huevo_crudo',   label: 'Huevo crudo o poco cuajado',    emoji: '🍳' },
+  { id: 'queso_blando',  label: 'Queso blando o sin pasteurizar', emoji: '🧀' },
+  { id: 'curado',        label: 'Embutido o carne curada',        emoji: '🥓' },
+  { id: 'pescado_crudo', label: 'Pescado o marisco crudo o ahumado', emoji: '🍣' },
+  { id: 'mercurio',      label: 'Pescado con mucho mercurio',     emoji: '🦈' },
+  { id: 'alcohol',       label: 'Alcohol sin evaporar',           emoji: '🍸' },
 ];
 
 // ─── Grupos de proveedor para la lista de pedidos ───
@@ -838,6 +849,36 @@ function renderAllergenSelector(selectedIds, onToggleFn) {
     </div>`).join('')}</div>`;
 }
 
+function renderPregSelector(selectedIds, onToggleFn) {
+  return `<div class="allergen-selector">${PREG_RISKS.map(a => `
+    <div class="allergen-option ${selectedIds.includes(a.id) ? 'selected' : ''}" onclick="${onToggleFn}('${a.id}')">
+      <span class="allergen-emoji">${a.emoji}</span>
+      <span class="allergen-label">${a.label}</span>
+    </div>`).join('')}</div>`;
+}
+function _toggleIn(arr, id) { arr = arr || []; return arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id]; }
+function toggleProdPreg(id) { prodEditorData.preg_risks = _toggleIn(prodEditorData.preg_risks, id); renderProdEditor(); }
+function toggleRecipeExtraPreg(id) { recipeEditorData.extra_preg_risks = _toggleIn(recipeEditorData.extra_preg_risks, id); renderRecipeEditor(); }
+// Riesgos del plato: Map riesgo → [de dónde viene]
+function recipePregSources(r) {
+  const out = new Map();
+  const add = (id, src) => { if (!out.has(id)) out.set(id, []); if (!out.get(id).includes(src)) out.get(id).push(src); };
+  recipeProductions.filter(rp => rp.recipe_id === r.id).forEach(rp => {
+    const p = productions.find(x => x.id === rp.production_id);
+    if (p) (p.preg_risks || []).forEach(id => add(id, p.name));
+  });
+  (r.extra_preg_risks || []).forEach(id => add(id, '«Y lleva»'));
+  return out;
+}
+function pregRisksOf(it) { return productions.includes(it) ? (it.preg_risks || []) : [...recipePregSources(it).keys()]; }
+function renderPregBlock(map) {
+  if (!map.size) return `<p style="font-size:14px; color:var(--success, #2e7d32); font-weight:600;">✓ Sin riesgos conocidos en embarazo</p>`;
+  const items = PREG_RISKS.filter(x => map.has(x.id)).map(x => `<div style="font-size:13px; line-height:1.45; margin-bottom:6px;"><span>${x.emoji}</span> <strong>${x.label}</strong>${map.get(x.id).length ? `<br><span style="color:var(--text2); font-size:12px;">De: ${escapeHtml(map.get(x.id).join(', '))}</span>` : ''}</div>`).join('');
+  const soloLleva = [...map.values()].every(src => src.length === 1 && src[0] === '«Y lleva»');
+  return `<p style="font-size:14px; color:var(--danger, #c0392b); font-weight:600; margin-bottom:8px;">No recomendado en embarazo</p>${items}` +
+    (soloLleva ? `<p style="font-size:12px; color:var(--text2); margin-top:4px;">Sin lo marcado en «Y lleva», sin riesgos conocidos.</p>` : '');
+}
+
 function toggleRecipeAllergen(id) {
   const arr = recipeEditorData.allergens || [];
   recipeEditorData.allergens = arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id];
@@ -931,6 +972,7 @@ function renderRecipeSkeletons(n = 4) {
 // - Busca en nombre, etiquetas, descripción, «Y lleva», producciones e ingredientes.
 // - Cada palabra tiene que aparecer en algún sitio, en cualquier orden.
 // - «sin gluten», «sin lácteos»… quitan los platos con ese alérgeno; «sin cebolla», los que la nombran.
+// - «embarazo» / «embarazada» deja solo lo que no tiene riesgos en embarazo (v214).
 // - Si no sale nada, prueba con erratas pequeñas (una o dos letras).
 const SEARCH_STOP = new Set(['de', 'del', 'con', 'y', 'e', 'la', 'el', 'los', 'las', 'a', 'al', 'en', 'un', 'una', 'para', 'o']);
 const SEARCH_ALERG_ALIAS = {
@@ -944,6 +986,9 @@ const SEARCH_ALERG_ALIAS = {
 function parseSearchQuery(raw) {
   let q = normalizeText(raw);
   const sin = [], not = [];
+  // v214: «embarazo», «embarazada», «apto embarazo»… dejan solo lo que no tiene riesgos en embarazo
+  let preg = false;
+  q = q.replace(/(^|\s)(aptos?\s+(para\s+)?)?(embarazo|embarazadas?)(?=\s|$)/g, () => { preg = true; return ' '; }).replace(/\s+/g, ' ').trim();
   // primero los de dos o tres palabras («frutos secos», «frutos de cascara»)
   const aliases = Object.keys(SEARCH_ALERG_ALIAS).sort((a, b) => b.length - a.length);
   // «sin X» puede repetirse («sin gluten sin lacteos»): se trata uno a uno
@@ -959,7 +1004,7 @@ function parseSearchQuery(raw) {
   }
   q = out + ' ' + q;
   const words = q.split(' ').filter(w => w && !SEARCH_STOP.has(w));
-  return { words, sin, not };
+  return { words, sin, not, preg };
 }
 function _lev(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
@@ -999,12 +1044,13 @@ function prodSearchFields(p) {
 }
 // Devuelve null si no hay búsqueda; si no, un Map id → { score, why }
 function searchItems(items, raw, fieldsFn, allergensFn) {
-  const { words, sin, not } = parseSearchQuery(raw);
-  if (!words.length && !sin.length && !not.length) return null;
+  const { words, sin, not, preg } = parseSearchQuery(raw);
+  if (!words.length && !sin.length && !not.length && !preg) return null;
   const run = fuzzy => {
     const out = new Map();
     items.forEach(it => {
       if (sin.length && allergensFn) { const al = allergensFn(it); if (sin.some(a => al.includes(a))) return; }
+      if (preg && pregRisksOf(it).length) return;
       const fields = fieldsFn(it);
       if (not.some(w => fields.some(f => f.text.includes(w)))) return;
       let score = 0; const why = [];
@@ -1207,6 +1253,11 @@ function renderRecipeDetail() {
           ? `<p style="font-size:12px; color:var(--text2); margin-top:8px;">Incluye ${extra.length === 1 ? 'un alérgeno marcado' : extra.length + ' alérgenos marcados'} a mano en el plato (no figura${extra.length === 1 ? '' : 'n'} en sus producciones).</p>` : '');
       })()}
     </div>
+    <div class="card">
+      <div class="section-title"><span class="material-symbols-outlined">pregnant_woman</span> Embarazo</div>
+      ${renderPregBlock(recipePregSources(r))}
+      <p style="font-size:12px; color:var(--text2); margin-top:8px;">Si es para una embarazada, carnes y pescados se hacen bien hechos.</p>
+    </div>
   `;
 }
 
@@ -1385,6 +1436,8 @@ function renderRecipeEditor() {
         const lab = ids => ids.map(id => (ALLERGENS.find(a => a.id === id) || {}).label || id).join(', ');
         return (sinLinea.length || sinMarcar.length) ? `<p style="font-size:12px; color:var(--danger, #c0392b); margin-top:8px; line-height:1.4;">${sinLinea.length ? `Marcado sin línea que lo explique: ${escapeHtml(lab(sinLinea))}. ` : ''}${sinMarcar.length ? `En un paréntesis pero sin marcar arriba (no cuenta como alérgeno del plato): ${escapeHtml(lab(sinMarcar))}.` : ''}</p>` : '';
       })()}
+      <div class="form-label" style="margin:12px 0 8px;">Riesgos en embarazo de lo que lleva</div>
+      ${renderPregSelector(r.extra_preg_risks || [], 'toggleRecipeExtraPreg')}
     </div>`;
 }
 
@@ -1498,6 +1551,7 @@ const FIELD_LABELS = {
   name: 'Nombre', plating: 'Descripción', extra_text: 'Y lleva', extra_allergens: 'Alérgenos de «Y lleva»',
   tags: 'Etiquetas', price: 'Precio', photo: 'Foto', photo_thumb: 'Foto', no_productions: 'Sin producciones',
   allergens: 'Alérgenos', allergens_excluded: 'Alérgenos excluidos', description: 'Descripción',
+  preg_risks: 'Riesgos en embarazo', extra_preg_risks: 'Riesgos en embarazo de «Y lleva»',
   ingredients: 'Ingredientes', steps: 'Pasos', servings: 'Raciones', category: 'Categoría', weight_ids: 'Pesos de ración'
 };
 const _same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -1957,6 +2011,10 @@ function renderProdDetail(fromPage) {
       ${renderAllergenBadges(p.allergens)}
     </div>
     <div class="card">
+      <div class="section-title"><span class="material-symbols-outlined">pregnant_woman</span> Embarazo</div>
+      ${renderPregBlock(new Map((p.preg_risks || []).map(id => [id, []])))}
+    </div>
+    <div class="card">
       <div class="section-title"><span class="material-symbols-outlined">restaurant</span> Se usa en</div>
       ${(() => {
         const linkedRecipeIds = recipeProductions.filter(rp => rp.production_id === p.id).map(rp => rp.recipe_id);
@@ -2235,6 +2293,10 @@ function renderProdEditor() {
     <div class="card">
       <div class="section-title" style="margin-bottom:12px;"><span class="material-symbols-outlined">warning</span> Alérgenos</div>
       ${renderAllergenSelector(p.allergens || [], 'toggleProdAllergen')}
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-bottom:12px;"><span class="material-symbols-outlined">pregnant_woman</span> Riesgos en embarazo</div>
+      ${renderPregSelector(p.preg_risks || [], 'toggleProdPreg')}
     </div>
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">

@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v214
+- **Embarazo.** Cada producción tiene una sección «Riesgos en embarazo» (huevo crudo o poco cuajado, queso blando o sin pasteurizar, embutido o carne curada, pescado o marisco crudo o ahumado, pescado con mucho mercurio y alcohol sin evaporar), y «Y lleva» tiene la suya. La ficha del plato los suma en un recuadro «Embarazo»: «Sin riesgos conocidos en embarazo» o «No recomendado en embarazo», con lo que lo causa y de dónde viene. El punto de carnes y pescados no cuenta: si es para una embarazada, se hacen bien hechos. En el buscador, «embarazo» o «embarazada» deja solo lo que no tiene riesgos. (Nuevas columnas preg_risks en productions y extra_preg_risks en recipes.)
+
 ## v213
 - **Pesos de ración en la ficha del plato.** Nuevo recuadro «Pesos de ración» con los pesos de la tabla de Pesos que lleva cada plato (por ejemplo, Lomo de bacalao: Bacalao 200 g · Arroz limón 120 g). Si se cambia un peso en Utilidades, se cambia solo en el plato. En el editor se eligen con botones. También salen en el recetario PDF. (Nueva columna weight_ids en recipes.)
 
