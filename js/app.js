@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v207';
+const APP_VERSION = 'v208';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -926,6 +926,8 @@ function _lev(a, b) {
   return dp[a.length][b.length];
 }
 function _wordHit(word, text, fuzzy) {
+  // v208: palabras de 1-2 letras («té») solo al principio de una palabra; si no, «te» salía en tomate, aceite…
+  if (word.length <= 2) return new RegExp('(^|[^a-z0-9])' + word.replace(/[^a-z0-9]/g, '')).test(text);
   if (text.includes(word)) return true;
   if (!fuzzy || word.length < 4) return false;
   const max = word.length >= 7 ? 2 : 1;
@@ -996,10 +998,14 @@ function renderRecipes() {
 
   const filterRow = renderTagFilterRow('recipes');
   if (filtered.length === 0) {
-    const msg = recipes.length === 0
-      ? 'Aún no hay platos creados'
-      : `Ningún plato coincide con "${escapeHtml(raw)}"`;
-    list.innerHTML = filterRow + `<div class="empty-state"><span class="material-symbols-outlined">restaurant</span>${msg}</div>`;
+    // v208: mensaje según lo que haya (búsqueda, etiquetas o las dos) y botón para quitar los filtros
+    const nTags = tagFilter.recipes.length;
+    const msg = recipes.length === 0 ? 'Aún no hay platos creados'
+      : !raw ? 'Ningún plato tiene a la vez esas etiquetas'
+      : nTags ? `Ningún plato coincide con «${escapeHtml(raw)}» y las etiquetas marcadas`
+      : `Ningún plato coincide con «${escapeHtml(raw)}»`;
+    const clearBtn = nTags ? `<button class="btn-pill ghost" style="margin-top:12px;" onclick="tagFilter.recipes=[]; renderRecipes()"><span class="material-symbols-outlined" style="font-size:16px;">filter_alt_off</span> Quitar etiquetas</button>` : '';
+    list.innerHTML = filterRow + `<div class="empty-state"><span class="material-symbols-outlined">restaurant</span>${msg}${clearBtn}</div>`;
     return;
   }
 
@@ -1251,6 +1257,7 @@ function enterEditor(pageId) {
   history.pushState({ view: 'editor', pageId }, '');
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(pageId).classList.add('active');
+  requestAnimationFrame(() => document.querySelectorAll('#' + pageId + ' textarea').forEach(autoGrow)); // v208
   document.getElementById('searchSection').style.display = 'none';
   document.getElementById('adminAddRecipeRow').style.display = 'none';
   document.getElementById('adminAddProductionRow').style.display = 'none';
@@ -1302,7 +1309,7 @@ function renderRecipeEditor() {
         <div class="form-label">Etiquetas</div>
         ${renderTagPicker(r.tags, 'toggleRecipeEditorTag')}
       </div>
-      <label class="form-group" style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+      <label class="form-group" style="display:flex; flex-direction:row; align-items:center; gap:10px; cursor:pointer; text-align:left;">
         <input type="checkbox" ${r.no_productions ? 'checked' : ''} onchange="recipeEditorData.no_productions=this.checked" style="width:20px; height:20px; accent-color:var(--primary);">
         <span><b>Sin producciones</b><br><span style="font-size:12px; color:var(--text2);">Márcalo si este plato no lleva producciones (no saldrá el aviso).</span></span>
       </label>
@@ -1567,11 +1574,18 @@ function openLinkModal(recipeId) {
   document.querySelector('#linkModal .btn-action').setAttribute('onclick', 'saveLinkProductions()');
   selectedProdIds = recipeProductions.filter(rp => rp.recipe_id === recipeId).map(rp => rp.production_id)
     .filter(pid => productions.some(p => p.id === pid)); // ignorar vínculos a producciones borradas
-  const sortedProds = [...productions].sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true }));
-  document.getElementById('linkProductionList').innerHTML = sortedProds.length === 0
+  // v208: primero las ya vinculadas, después el resto por nombre; con buscador arriba
+  const byName = (a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true });
+  const sortedProds = [...productions].sort((a, b) => (selectedProdIds.includes(b.id) - selectedProdIds.includes(a.id)) || byName(a, b));
+  const searchBox = sortedProds.length > 8 ? `
+    <div class="ped-search" style="margin-bottom:10px;">
+      <span class="material-symbols-outlined">search</span>
+      <input type="text" id="linkSearch" placeholder="Buscar producción…" autocomplete="off" oninput="filterLinkList(this.value)">
+    </div>` : '';
+  document.getElementById('linkProductionList').innerHTML = searchBox + (sortedProds.length === 0
     ? '<p style="color:var(--text2); font-size:13px;">No hay producciones creadas aún.</p>'
     : sortedProds.map(p => `
-        <div class="link-prod-row" onclick="toggleProdLink('${p.id}', this)">
+        <div class="link-prod-row" data-name="${escapeHtml(normalizeText(p.name))}" onclick="toggleProdLink('${p.id}', this)">
           <div>
             <div style="font-size:14px; font-weight:600;">${escapeHtml(p.name)}</div>
             <div style="display:flex; gap:4px; flex-wrap:wrap;">${tagChipsHtml(p, 10)}</div>
@@ -1579,8 +1593,20 @@ function openLinkModal(recipeId) {
           <span class="material-symbols-outlined check-icon" style="color:${selectedProdIds.includes(p.id) ? 'var(--primary)' : 'var(--outline-light)'};">
             ${selectedProdIds.includes(p.id) ? 'check_circle' : 'radio_button_unchecked'}
           </span>
-        </div>`).join('');
+        </div>`).join('')) + `<p id="linkNoResults" style="display:none; color:var(--text2); font-size:13px;">Ninguna producción coincide.</p>`;
   openModalNav('linkModal');
+}
+function filterLinkList(raw) {
+  const rows = [...document.querySelectorAll('#linkProductionList .link-prod-row')];
+  const words = normalizeText(raw).split(' ').filter(Boolean);
+  let shown = 0;
+  rows.forEach(r => {
+    const ok = words.every(w => (r.dataset.name || '').includes(w)); // solo el nombre, no las etiquetas
+    r.style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  });
+  const nr = document.getElementById('linkNoResults');
+  if (nr) nr.style.display = shown ? 'none' : '';
 }
 
 function toggleProdLink(prodId, row) {
@@ -1743,10 +1769,13 @@ function renderProductions() {
 
   const filterRow = renderTagFilterRow('productions');
   if (filtered.length === 0) {
-    const msg = productions.length === 0
-      ? 'Aún no hay producciones creadas'
-      : `Ninguna producción coincide con "${escapeHtml(raw)}"`;
-    list.innerHTML = filterRow + `<div class="empty-state"><span class="material-symbols-outlined">blender</span>${msg}</div>`;
+    const nTags = tagFilter.productions.length;
+    const msg = productions.length === 0 ? 'Aún no hay producciones creadas'
+      : !raw ? 'Ninguna producción tiene a la vez esas etiquetas'
+      : nTags ? `Ninguna producción coincide con «${escapeHtml(raw)}» y las etiquetas marcadas`
+      : `Ninguna producción coincide con «${escapeHtml(raw)}»`;
+    const clearBtn = nTags ? `<button class="btn-pill ghost" style="margin-top:12px;" onclick="tagFilter.productions=[]; renderProductions()"><span class="material-symbols-outlined" style="font-size:16px;">filter_alt_off</span> Quitar etiquetas</button>` : '';
+    list.innerHTML = filterRow + `<div class="empty-state"><span class="material-symbols-outlined">blender</span>${msg}${clearBtn}</div>`;
     return;
   }
 
@@ -2052,7 +2081,7 @@ function renderTagFilterRow(page) {
   if (tags.length === 0) return '';
   const active = tagFilter[page];
   return `<div class="chips-row" style="margin-bottom:12px;">
-    ${tags.map(t => `<button type="button" class="chip ${active.includes(t.id) ? 'active' : ''}" onclick="setTagFilter('${page}','${t.id}')">${escapeHtml(t.name)}</button>`).join('')}
+    ${tagsForPage(page, active).map(t => `<button type="button" class="chip ${active.includes(t.id) ? 'active' : ''}" onclick="setTagFilter('${page}','${t.id}')">${escapeHtml(t.name)}</button>`).join('')}
   </div>`;
 }
 function setTagFilter(page, id) {
@@ -2076,13 +2105,20 @@ function tagChipsHtml(item, size) {
 
 // Selector de etiquetas, compartido entre el editor de recetas y el de
 // producciones: una fila de chips, tocar una la marca o la desmarca.
+// v208: etiquetas que solo tienen sentido en platos (no se ofrecen en producciones salvo que ya estén puestas)
+const DISH_ONLY_TAGS = new Set(['opcion vegana', 'opcion vegetariana', 'fuera de carta', 'nuevo en carta', 'room service', 'menu infantil']);
+function tagsForPage(page, selected) {
+  if (page !== 'productions') return tags;
+  return tags.filter(t => !DISH_ONLY_TAGS.has(normalizeText(t.name)) || (selected || []).includes(t.id));
+}
 function renderTagPicker(selectedIds, toggleFnName) {
   if (tags.length === 0) {
     return `<p style="font-size:13px; color:var(--text2);">Aún no has creado ninguna etiqueta. Se crean desde <b>Admin → Etiquetas</b>.</p>`;
   }
   const sel = selectedIds || [];
+  const list = toggleFnName === 'toggleProdEditorTag' ? tagsForPage('productions', sel) : tags;
   return `<div style="display:flex; flex-wrap:wrap; gap:8px;">
-    ${tags.map(t => `<button type="button" class="chip ${sel.includes(t.id) ? 'active' : ''}" onclick="${toggleFnName}('${t.id}')">${escapeHtml(t.name)}</button>`).join('')}
+    ${list.map(t => `<button type="button" class="chip ${sel.includes(t.id) ? 'active' : ''}" onclick="${toggleFnName}('${t.id}')">${escapeHtml(t.name)}</button>`).join('')}
   </div>`;
 }
 function toggleProdEditorTag(id) {
@@ -4121,11 +4157,16 @@ function renderEventsButton() {
   const upcoming = getUpcomingBannerEvents();
   if (upcoming.length === 0) { btn.style.display = 'none'; return; }
 
-  const hasNew = upcoming.some(d => !d.seen);
+  // v208: el número avisa de algo, no es el total: los nuevos (sin ver) o, si no hay, los de hoy.
+  // El total de próximos eventos se ve dentro de la ventana.
+  const nNew = upcoming.filter(d => !d.seen).length;
+  const nToday = upcoming.filter(d => d.event_date === todayKey()).length;
   btn.style.display = '';
-  btn.classList.toggle('alert', hasNew);
-  badge.style.display = '';
-  badge.textContent = upcoming.length;
+  btn.classList.toggle('alert', nNew > 0);
+  const n = nNew || nToday;
+  badge.style.display = n ? '' : 'none';
+  badge.textContent = n;
+  btn.title = nNew ? `${nNew} evento${nNew === 1 ? '' : 's'} nuevo${nNew === 1 ? '' : 's'}` : nToday ? `${nToday} evento${nToday === 1 ? '' : 's'} hoy` : `${upcoming.length} próximos eventos`;
 }
 
 function eventBannerFmtDate(iso) {
@@ -5533,7 +5574,37 @@ searchInput.setAttribute('data-placeholder', 'Buscar...');
 searchInput.setAttribute('role', 'searchbox');
 searchInput.className = 'search-contenteditable';
 searchInput.addEventListener('input', onSearch);
+// v208: Enter no hace salto de línea: cierra el teclado y deja ver la lista filtrada
+searchInput.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  searchInput.blur();
+  if (currentPage === 'recipes' || currentPage === 'productions') hideSearchDropdown();
+});
+// Pegar solo texto, en una línea
+searchInput.addEventListener('paste', e => {
+  e.preventDefault();
+  const t = (e.clipboardData || window.clipboardData).getData('text').replace(/\s+/g, ' ').trim();
+  document.execCommand('insertText', false, t);
+});
 document.getElementById('searchInputWrap').appendChild(searchInput);
+
+// v208: las cajas de texto crecen solas con lo que se escribe (antes «Y lleva» y los pasos se cortaban)
+function autoGrow(el) {
+  if (!el || el.tagName !== 'TEXTAREA' || !el.isConnected || el.offsetParent === null) return; // oculta: se mide al mostrarse
+  el.style.height = 'auto';
+  el.style.height = (el.scrollHeight + 2) + 'px';
+  el.style.overflowY = 'hidden';
+}
+document.addEventListener('input', e => autoGrow(e.target), true);
+document.addEventListener('focusin', e => autoGrow(e.target), true);
+new MutationObserver(muts => {
+  muts.forEach(m => m.addedNodes.forEach(n => {
+    if (n.nodeType !== 1) return;
+    if (n.tagName === 'TEXTAREA') autoGrow(n);
+    else if (n.querySelectorAll) n.querySelectorAll('textarea').forEach(autoGrow);
+  }));
+}).observe(document.body, { childList: true, subtree: true });
 
 const _vEl = document.getElementById('appVersion');
 if (_vEl) _vEl.textContent = APP_VERSION;

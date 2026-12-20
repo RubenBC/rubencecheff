@@ -1442,3 +1442,11 @@ body.dark {
 .dish-price { font-size: 14px; font-weight: 700; color: var(--primary); margin: 2px 0 4px; }
 .search-why { font-size: 11px; color: var(--text2); margin: 0 0 4px; font-style: italic; }
 .dish-price-lg { font-size: 18px; margin: 0 0 4px; }
+
+/* v208 — Tablet en vertical (700–899 px): antes la lista se quedaba en 600 px con dos columnas y mucho
+   margen a los lados. Ahora usa todo el ancho y tres columnas. Fichas y editores siguen a ancho de lectura. */
+@media (min-width: 700px) and (max-width: 899px) {
+  .main { max-width: none; padding: 16px 24px; }
+  #recipeList, #productionList { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  #detailPage, #productionDetailPage, #editorPage, #productionEditorPage, #fichasPage, #adminPage { max-width: 680px; margin-left: auto; margin-right: auto; }
+}

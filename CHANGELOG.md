@@ -4,6 +4,17 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v208
+- **Casilla «Sin producciones»** del editor de plato, alineada con su texto.
+- **Mensaje cuando no hay resultados** según el caso (etiquetas, búsqueda o las dos), con botón «Quitar etiquetas».
+- **Buscador:** las palabras de 1-2 letras solo cuentan al principio de una palabra («té» ya no saca tomate ni aceite); Enter cierra el teclado en vez de hacer un salto de línea; al pegar, se pega en una sola línea.
+- **Cajas de texto que crecen solas** (Y lleva, descripción, pasos…): ya no se corta lo escrito.
+- **Vincular producciones:** buscador por nombre y las ya vinculadas salen primero.
+- **Etiquetas de plato fuera de producciones:** Opción vegana, Opción vegetariana, Fuera de carta, Nuevo en carta, Room service y Menú infantil ya no salen en el editor ni en el filtro de producciones.
+- **Número de eventos:** cuenta los nuevos o, si no hay, los de hoy; ya no el total.
+- **Burbuja del timer:** con el panel cerrado, abajo a la izquierda se ve el timer que antes acaba y cuánto le falta; al tocarla se abre el panel.
+- **Tablet en vertical:** la lista usa todo el ancho, con tres columnas.
+
 ## v207
 - **La lista vuelve a donde estabas.** Al salir de una ficha (flecha o botón atrás), Platos y Producción vuelven a la misma posición; antes saltaban arriba del todo.
 - **Guardar sin pisar a otro dispositivo.** Al guardar un plato o una producción se leen los datos actuales y se guardan solo los campos que has cambiado tú; lo que haya cambiado otro dispositivo se respeta. Si los dos habéis cambiado el mismo campo, pregunta antes. Si lo han borrado mientras lo editabas, ofrece volver a crearlo.

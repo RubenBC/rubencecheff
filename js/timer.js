@@ -565,6 +565,7 @@
     if (anyRinging()) return; // sonando solo se cierra con "Detener"
     closeModal('timerModal');
     setTimerNavActive(false);
+    updateChip(Date.now());
   };
 
   // Al tocar otra pestaña del menú: cerrar el panel sin tocar el historial
@@ -575,6 +576,7 @@
     m.style.display = 'none';
     delete m.dataset.nav;
     document.getElementById('nav-timer')?.classList.remove('active');
+    updateChip(Date.now());
   };
 
   window.setTimerTab = function (t) { tab = t; render(); };
@@ -695,6 +697,40 @@
   }
 
   // Solo actualiza los textos de las filas (no las reconstruye, para no perder toques en los botones)
+  /* ───────── v208: burbuja con la cuenta atrás ─────────
+     Con el panel cerrado, un timer en marcha solo se notaba por un puntito en el icono.
+     Ahora sale abajo a la izquierda (la radio está a la derecha) con el que antes acaba. */
+  function updateChip(now) {
+    let c = $('timerChip');
+    const m = $('timerModal');
+    const open = m && m.style.display === 'flex';
+    const live = runs.filter(r => !r.ringing);
+    if (!live.length || open || anyRinging()) { if (c) c.style.display = 'none'; return; }
+    if (!c) {
+      c = document.createElement('button');
+      c.id = 'timerChip';
+      c.type = 'button';
+      c.setAttribute('aria-label', 'Ver timers');
+      c.onclick = () => window.openTimerModal();
+      c.style.cssText = 'position:fixed;left:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:120;border:none;'
+        + 'display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--primary);color:var(--on-primary,#fff);'
+        + 'font:700 15px/1 Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:70vw;';
+      document.body.appendChild(c);
+    }
+    const next = live.slice().sort((a, b) => {
+      const la = a.pausedLeft != null ? a.pausedLeft : a.endAt - now, lb = b.pausedLeft != null ? b.pausedLeft : b.endAt - now;
+      return la - lb;
+    })[0];
+    const left = next.pausedLeft != null ? next.pausedLeft : next.endAt - now;
+    const name = next.name || (next.type === 'alarm' ? 'Alarma' : 'Timer');
+    const more = live.length - 1;
+    c.style.display = 'flex';
+    c.innerHTML = '<span class="material-symbols-outlined" style="font-size:20px;">' + (next.type === 'alarm' ? 'alarm' : 'timer') + '</span>'
+      + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(name) + '</span>'
+      + '<span style="font-variant-numeric:tabular-nums;">' + (next.pausedLeft != null ? '⏸ ' : '') + fmtClock(left) + '</span>'
+      + (more > 0 ? '<span style="opacity:.8;font-size:13px;">+' + more + '</span>' : '');
+  }
+
   function updateTimes(now) {
     runs.forEach(r => {
       const t = $('tt-' + r.id);
@@ -706,6 +742,7 @@
       const b = $('tb-' + r.id); if (b) b.style.width = x.pct + '%';
     });
     applyWarn(now);
+    updateChip(now);
   }
 
   function rowHtml(r, now, single) {
@@ -829,6 +866,7 @@
       nav.classList.toggle('timer-active', runs.length > 0 && !ring);
       nav.classList.toggle('timer-ringing', ring);
     }
+    updateChip(now);
   }
 
   /* ───────── arranque ───────── */
