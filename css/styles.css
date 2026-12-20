@@ -1455,3 +1455,22 @@ body.dark {
 @media (max-width: 600px) {
   #eventsBtn, #refreshBtn, #themeBtn { min-width: 44px; min-height: 40px; justify-content: center; }
 }
+
+/* v211 — Timer en la cabecera (entre el nombre de la app y «Próximos eventos») */
+.btn-pill.top-timer { background: var(--primary); color: #fff; padding: 7px 12px; gap: 6px; max-width: 260px; font-size: 14px; }
+body.dark .btn-pill.top-timer { background: #3949ab; color: #fff; }
+.btn-pill.top-timer.warn, body.dark .btn-pill.top-timer.warn { background: #e65100; color: #fff; }
+.top-timer-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+.top-timer-time { font-variant-numeric: tabular-nums; }
+.top-timer-more { opacity: .8; font-size: 12px; }
+@media (max-width: 600px) {
+  .btn-pill.top-timer { min-height: 40px; padding: 7px 9px; gap: 4px; font-size: 13px; }
+  .top-timer-name, .top-timer-more { display: none; }
+}
+/* En el móvil no cabe todo en una línea: con el timer visible se oculta el icono de la app y se compactan los botones */
+@media (max-width: 600px) {
+  body.has-top-timer .brand-icon { display: none; }
+  body.has-top-timer .brand-name { font-size: 15px; }
+  body.has-top-timer #eventsBtn, body.has-top-timer #refreshBtn, body.has-top-timer #themeBtn { min-width: 38px; padding-left: 6px !important; padding-right: 6px !important; }
+}
+

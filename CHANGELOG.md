@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v211
+- **Timer en la cabecera.** Con el panel cerrado, el timer que antes acaba se ve arriba, entre el nombre de la app y «Próximos eventos» (antes era una burbuja abajo a la izquierda). En la tablet sale con nombre y número de timers; en el móvil, icono y tiempo (para que quepa, se oculta el icono de la app mientras hay timer). Se pone naranja el último minuto y al tocarlo se abre el panel.
+
 ## v210
 - **Botones de la cabecera más grandes en el móvil** (44 × 40 px).
 - **Flecha flotante de volver:** solo aparece al subir por la ficha, para no tapar el texto mientras se lee.

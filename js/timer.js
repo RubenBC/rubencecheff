@@ -697,25 +697,28 @@
   }
 
   // Solo actualiza los textos de las filas (no las reconstruye, para no perder toques en los botones)
-  /* ───────── v208: burbuja con la cuenta atrás ─────────
-     Con el panel cerrado, un timer en marcha solo se notaba por un puntito en el icono.
-     Ahora sale abajo a la izquierda (la radio está a la derecha) con el que antes acaba. */
+  /* ───────── v211: timer en la cabecera ─────────
+     Con el panel cerrado, el timer que antes acaba se ve arriba, entre el nombre de la app y
+     «Próximos eventos» (antes era una burbuja flotante abajo a la izquierda). En el móvil solo
+     icono y tiempo; en la tablet también el nombre. Naranja el último minuto. Al tocarlo se abre el panel. */
   function updateChip(now) {
     let c = $('timerChip');
     const m = $('timerModal');
     const open = m && m.style.display === 'flex';
     const live = runs.filter(r => !r.ringing);
-    if (!live.length || open || anyRinging()) { if (c) c.style.display = 'none'; return; }
+    const showIt = live.length && !open && !anyRinging();
+    document.body.classList.toggle('has-top-timer', !!showIt); // en el móvil se hace sitio en la cabecera
+    if (!showIt) { if (c) c.style.display = 'none'; return; }
     if (!c) {
+      const bar = document.querySelector('.topbar-actions');
+      if (!bar) return;
       c = document.createElement('button');
       c.id = 'timerChip';
       c.type = 'button';
+      c.className = 'btn-pill top-timer';
       c.setAttribute('aria-label', 'Ver timers');
       c.onclick = () => window.openTimerModal();
-      c.style.cssText = 'position:fixed;left:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:120;border:none;'
-        + 'display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--primary);color:var(--on-primary,#fff);'
-        + 'font:700 15px/1 Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:70vw;';
-      document.body.appendChild(c);
+      bar.insertBefore(c, bar.firstChild);
     }
     const next = live.slice().sort((a, b) => {
       const la = a.pausedLeft != null ? a.pausedLeft : a.endAt - now, lb = b.pausedLeft != null ? b.pausedLeft : b.endAt - now;
@@ -724,11 +727,13 @@
     const left = next.pausedLeft != null ? next.pausedLeft : next.endAt - now;
     const name = next.name || (next.type === 'alarm' ? 'Alarma' : 'Timer');
     const more = live.length - 1;
-    c.style.display = 'flex';
-    c.innerHTML = '<span class="material-symbols-outlined" style="font-size:20px;">' + (next.type === 'alarm' ? 'alarm' : 'timer') + '</span>'
-      + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(name) + '</span>'
-      + '<span style="font-variant-numeric:tabular-nums;">' + (next.pausedLeft != null ? '⏸ ' : '') + fmtClock(left) + '</span>'
-      + (more > 0 ? '<span style="opacity:.8;font-size:13px;">+' + more + '</span>' : '');
+    c.style.display = '';
+    c.classList.toggle('warn', next.pausedLeft == null && left <= 60000);
+    c.title = name + (more > 0 ? ` (+${more} más)` : '');
+    c.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">' + (next.type === 'alarm' ? 'alarm' : 'timer') + '</span>'
+      + '<span class="top-timer-name">' + esc(name) + '</span>'
+      + '<span class="top-timer-time">' + (next.pausedLeft != null ? '⏸ ' : '') + fmtClock(left) + '</span>'
+      + (more > 0 ? '<span class="top-timer-more">+' + more + '</span>' : '');
   }
 
   function updateTimes(now) {
