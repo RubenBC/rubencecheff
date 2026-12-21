@@ -4,6 +4,13 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v226 — Cerdo
+- Nuevo aviso «Cerdo» (para clientes musulmanes). No es un alérgeno.
+- Se marca en la producción (casilla «Lleva cerdo o derivados») o en «Y lleva» terminando la línea con «(cerdo)», p. ej. «Bacon (cerdo).». El paréntesis no se ve en la ficha.
+- El plato lo hereda: tarjeta «Cerdo» en la ficha con de dónde viene, y etiqueta automática «Lleva cerdo» (como «No apto embarazo»).
+- Buscador: «sin cerdo», «halal» o «musulmán» quitan lo que lleva cerdo.
+- Carta de alérgenos (PDF e imprimir): columna Cerdo, azul si lo lleva y naranja si se puede quitar. También en la lista de Utilidades → Alérgenos.
+
 ## v225
 - **Carta de alérgenos más compacta:** cabecera y pie más bajos, filas algo más estrechas y columna del plato más ancha (menos nombres a dos líneas). La carta completa pasa de 3 a 2 páginas con el mismo tamaño de letra prácticamente.
 
