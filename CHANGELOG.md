@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v224
+- En la ficha del plato, la sección «Se compone de» pasa a llamarse «Producciones» (lo de «Y lleva» también forma parte del plato).
+
 ## v223
 - **Carta de alérgenos:** el nombre vertical «Frutos de cáscara» ya no se sale por arriba de la cabecera azul (se encoge si no cabe).
 

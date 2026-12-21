@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v223';
+const APP_VERSION = 'v224';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -1261,7 +1261,7 @@ function renderRecipeDetail() {
       ${fmtPrice(r.price) ? `<div class="dish-price dish-price-lg">${fmtPrice(r.price)}</div>` : ''}
     </div>
     <div class="card">
-      <div class="section-title"><span class="material-symbols-outlined">blender</span> Se compone de${linkedProds.length ? ` <span class="section-count">${linkedProds.length}</span>` : ''}</div>
+      <div class="section-title"><span class="material-symbols-outlined">blender</span> Producciones${linkedProds.length ? ` <span class="section-count">${linkedProds.length}</span>` : ''}</div>
       ${prodsHtml}
     </div>
     ${(r.extra_text || '').trim() ? `<div class="card">
