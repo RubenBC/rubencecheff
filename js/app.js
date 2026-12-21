@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v224';
+const APP_VERSION = 'v225';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -4659,8 +4659,9 @@ async function buildAlergPDF(scope) {
   const { jsPDF } = window.jspdf;
   const doc = pdfSafeDoc(new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' }));
   const W = 297, H = 210, M = 10;
-  const nameW = 90, pregW = 24, colW = (W - 2 * M - nameW - pregW) / ALLERGENS.length;
-  const headH = 27, rowH = 5.6, TOP = 31, FOOT = 26;
+  // v225: más compacta (cabecera y pie más bajos, columna de plato más ancha → menos filas a dos líneas)
+  const nameW = 104, pregW = 22, colW = (W - 2 * M - nameW - pregW) / ALLERGENS.length;
+  const headH = 24, rowH = 5.0, TOP = 26.5, FOOT = 19;
   const PRIMARY = [30, 58, 138], GREY = [110, 110, 120], LINE = [215, 218, 228], ZEBRA = [244, 246, 251], AMBER = [217, 119, 6];
   let y = 0, page = 0;
   const title = 'Carta de alérgenos' + (scope === 'all' ? '' : ' · ' + alergScopeLabel(scope));
@@ -4684,12 +4685,12 @@ async function buildAlergPDF(scope) {
     page++;
     if (page > 1) doc.addPage();
     doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(...PRIMARY);
-    doc.text(title, M, 13);
+    doc.text(title, M, 12);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GREY);
-    doc.text('Actualizada el ' + fechaLarga(), W - M, 13, { align: 'right' });
-    legend(19.5);
+    doc.text('Actualizada el ' + fechaLarga(), W - M, 12, { align: 'right' });
+    legend(17.5);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(7.6); doc.setTextColor(185, 28, 28);
-    doc.text(ALERG_PDF_WARN_CORTO, M, 26.3);
+    doc.text(ALERG_PDF_WARN_CORTO, M, 23.2);
     doc.setFillColor(...PRIMARY); doc.rect(M, TOP, W - 2 * M, headH, 'F');
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
     doc.text('Plato', M + 3, TOP + headH - 4);
@@ -4702,13 +4703,14 @@ async function buildAlergPDF(scope) {
   };
   header();
   items.forEach((it, idx) => {
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.2);
     const lines = doc.splitTextToSize(it.name, nameW - 5).slice(0, 2);
-    const h = Math.max(rowH, lines.length * 3.4 + 2.4);
-    if (y + h > H - FOOT) { header(); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); }
+    const h = Math.max(rowH, lines.length * 3.3 + 1.8);
+    if (y + h > H - FOOT) { header(); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.2); }
     if (idx % 2 === 0) { doc.setFillColor(...ZEBRA); doc.rect(M, y, W - 2 * M, h, 'F'); }
     doc.setTextColor(30, 30, 40);
-    lines.forEach((l, k) => doc.text(l, M + 3, y + 3.9 + k * 3.4));
+    const ty = y + (h - lines.length * 3.3) / 2 + 2.5;
+    lines.forEach((l, k) => doc.text(l, M + 3, ty + k * 3.3));
     ALLERGENS.forEach((a, i) => {
       const cx = M + nameW + i * colW + colW / 2, cy = y + h / 2;
       if (it.al.has(a.id)) { doc.setFillColor(...PRIMARY); doc.circle(cx, cy, 1.7, 'F'); }
@@ -4724,13 +4726,13 @@ async function buildAlergPDF(scope) {
     const bottom = p === total ? y : H - FOOT;
     doc.setDrawColor(...LINE); doc.setLineWidth(0.15);
     for (let i = 0; i <= ALLERGENS.length; i++) { const x = M + nameW + i * colW; doc.line(x, TOP + headH, x, bottom); }
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GREY);
-    doc.text(doc.splitTextToSize(PREG_PDF_NOTE, W - 2 * M).slice(0, 2), M, H - 19);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...GREY);
+    doc.text(doc.splitTextToSize(PREG_PDF_NOTE, W - 2 * M).slice(0, 2), M, H - 15.5);
     doc.setFont('helvetica', 'bold'); doc.setTextColor(185, 28, 28);
-    doc.text(doc.splitTextToSize(ALERG_PDF_WARN, W - 2 * M - 30).slice(0, 2), M, H - 12);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GREY);
-    doc.text(ALERG_PDF_NOTE, M, H - 5);
-    doc.text(`Página ${p} de ${total}`, W - M, H - 5, { align: 'right' });
+    doc.text(doc.splitTextToSize(ALERG_PDF_WARN, W - 2 * M).slice(0, 2), M, H - 9.5);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GREY);
+    doc.text(ALERG_PDF_NOTE, M, H - 3.5);
+    doc.text(`Página ${p} de ${total}`, W - M, H - 3.5, { align: 'right' });
   }
   const name = `Alérgenos ${scope === 'all' ? 'carta' : alergScopeLabel(scope)} ${todayKey()}.pdf`;
   return { blob: doc.output('blob'), name };

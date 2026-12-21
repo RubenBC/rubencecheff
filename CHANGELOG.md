@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v225
+- **Carta de alérgenos más compacta:** cabecera y pie más bajos, filas algo más estrechas y columna del plato más ancha (menos nombres a dos líneas). La carta completa pasa de 3 a 2 páginas con el mismo tamaño de letra prácticamente.
+
 ## v224
 - En la ficha del plato, la sección «Se compone de» pasa a llamarse «Producciones» (lo de «Y lleva» también forma parte del plato).
 
