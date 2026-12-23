@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v227';
+const APP_VERSION = 'v228';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -332,17 +332,6 @@ const ALLERGENS = [
   { id: 'sulfitos',   label: 'Sulfitos',          emoji: '🍷' },
   { id: 'altramuces', label: 'Altramuces',        emoji: '🫛' },
   { id: 'moluscos',   label: 'Moluscos',          emoji: '🐚' },
-];
-
-// v214: riesgos en embarazo (criterios de la AESAN). Se marcan en cada producción y en «Y lleva»;
-// el plato los suma. El punto de carnes y pescados no cuenta: si es para una embarazada se hacen bien hechos al momento.
-const PREG_RISKS = [
-  { id: 'huevo_crudo',   label: 'Huevo crudo o poco cuajado',    emoji: '🍳' },
-  { id: 'queso_blando',  label: 'Queso blando o sin pasteurizar', emoji: '🧀' },
-  { id: 'curado',        label: 'Embutido o carne curada',        emoji: '🥓' },
-  { id: 'pescado_crudo', label: 'Pescado o marisco crudo o ahumado', emoji: '🍣' },
-  { id: 'mercurio',      label: 'Pescado con mucho mercurio',     emoji: '🦈' },
-  { id: 'alcohol',       label: 'Alcohol sin evaporar',           emoji: '🍸' },
 ];
 
 // ─── Grupos de proveedor para la lista de pedidos ───
@@ -827,13 +816,8 @@ function parseLlevaLine(line) {
   if (!all.length || ids.some(x => !x)) return { text: line, al: [], pork: false };
   return { text: line.slice(0, m.index) + m[2].trim(), al: ids, pork };
 }
-// v219: cada línea de «Y lleva» puede marcarse «se puede quitar» y tener sus riesgos en embarazo
-// (recipes.lleva_meta, por texto normalizado de la línea). Si se reescribe la línea, se pierde su marca.
-function llevaKey(t) { return _normAlerg(t).replace(/[.\s]+$/, ''); }
 function llevaLines(r) {
-  const meta = (r && r.lleva_meta) || {};
-  return String((r && r.extra_text) || '').split('\n').filter(l => l.trim()).map(parseLlevaLine)
-    .map(x => { const m = meta[llevaKey(x.text)] || {}; return { ...x, key: llevaKey(x.text), rem: !!m.rem, preg: Array.isArray(m.preg) ? m.preg : [] }; });
+  return String((r && r.extra_text) || '').split('\n').filter(l => l.trim()).map(parseLlevaLine);
 }
 function llevaDisplay(r) { return llevaLines(r).map(x => x.text).join('\n'); }
 
@@ -846,29 +830,7 @@ function renderAllergenSelector(selectedIds, onToggleFn) {
     </div>`).join('')}</div>`;
 }
 
-function renderPregSelector(selectedIds, onToggleFn) {
-  return `<div class="allergen-selector">${PREG_RISKS.map(a => `
-    <div class="allergen-option ${selectedIds.includes(a.id) ? 'selected' : ''}" onclick="${onToggleFn}('${a.id}')">
-      <span class="allergen-emoji">${a.emoji}</span>
-      <span class="allergen-label">${a.label}</span>
-    </div>`).join('')}</div>`;
-}
-function _toggleIn(arr, id) { arr = arr || []; return arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id]; }
-function toggleProdPreg(id) { prodEditorData.preg_risks = _toggleIn(prodEditorData.preg_risks, id); renderProdEditor(); }
-// Riesgos del plato: Map riesgo → [de dónde viene]
-function recipePregSources(r) {
-  const out = new Map();
-  const add = (id, src) => { if (!out.has(id)) out.set(id, []); if (!out.get(id).includes(src)) out.get(id).push(src); };
-  recipeProductions.filter(rp => rp.recipe_id === r.id).forEach(rp => {
-    const p = productions.find(x => x.id === rp.production_id);
-    if (p) (p.preg_risks || []).forEach(id => add(id, p.name));
-  });
-  const lines = llevaLines(r);
-  lines.forEach(x => x.preg.forEach(id => add(id, x.text.replace(/\.\s*$/, ''))));
-  (r.extra_preg_risks || []).forEach(id => { if (!lines.some(x => x.preg.includes(id))) add(id, '«Y lleva»'); });
-  return out;
-}
-// v227: todos los alérgenos del plato, para la carta (producciones + «Y lleva»), sin distinguir lo que se puede quitar
+// v227: todos los alérgenos del plato, para la carta (producciones + «Y lleva»)
 function recipeAllAllergens(r) {
   const out = new Set([...(r.allergens || []), ...(r.extra_allergens || [])]);
   recipeProductions.filter(rp => rp.recipe_id === r.id).forEach(rp => {
@@ -879,44 +841,25 @@ function recipeAllAllergens(r) {
   (r.allergens_excluded || []).forEach(a => out.delete(a));
   return out;
 }
-// Al guardar: quita marcas de líneas que ya no existen y deja extra_preg_risks = suma de los riesgos de las líneas
-function syncLlevaMeta(r) {
-  const lines = llevaLines(r), meta = {};
-  lines.forEach(x => { if (x.rem || x.preg.length) meta[x.key] = { rem: x.rem, preg: x.preg }; });
-  r.lleva_meta = meta;
-  const fromLines = [...new Set(lines.flatMap(x => x.preg))];
-  if (fromLines.length || !(r.extra_preg_risks || []).length) r.extra_preg_risks = fromLines;
-}
-// v222: «se puede quitar» (recipe_productions.removable y recipes.lleva_meta) ya no se edita en la app:
-// se decide en la nota de Obsidian «Se puede quitar» y se pasa a la base de datos por SQL.
+// v228: quitadas las funciones «se puede quitar» y «embarazo». Sus columnas siguen en la base de datos, sin uso
+// (recipe_productions.removable, productions.preg_risks, recipes.lleva_meta y recipes.extra_preg_risks).
 // v226 — Cerdo (para clientes musulmanes). No es un alérgeno: se marca en la producción (casilla «Lleva cerdo»)
 // o en «Y lleva» terminando la línea con «(cerdo)». El plato lo hereda.
 function recipePorkSources(r) {
   const out = [];
   recipeProductions.filter(rp => rp.recipe_id === r.id).forEach(rp => {
     const p = productions.find(x => x.id === rp.production_id);
-    if (p && p.cerdo) out.push({ src: p.name, rem: !!rp.removable });
+    if (p && p.cerdo) out.push(p.name);
   });
-  llevaLines(r).forEach(x => { if (x.pork) out.push({ src: x.text.replace(/\.\s*$/, ''), rem: x.rem }); });
+  llevaLines(r).forEach(x => { if (x.pork) out.push(x.text.replace(/\.\s*$/, '')); });
   return out;
 }
-function porkStatus(r) { const s = recipePorkSources(r); return !s.length ? '' : s.some(x => !x.rem) ? 'fixed' : 'ev'; }
 function hasPork(it) { return productions.includes(it) ? !!it.cerdo : recipePorkSources(it).length > 0; }
 function renderPorkBlock(srcs) {
-  const fixed = srcs.some(x => !x.rem);
   return `<p style="font-size:14px; color:var(--danger, #c0392b); font-weight:600; margin-bottom:6px;">🐖 Lleva cerdo</p>` +
-    (srcs.length ? `<div style="font-size:12px; color:var(--text2); line-height:1.45;">De: ${escapeHtml(srcs.map(x => x.src + (x.rem ? ' (se puede quitar)' : '')).join(', '))}</div>` : '') +
-    (!fixed && srcs.length ? `<p style="font-size:12px; color:var(--text2); margin-top:6px;">Se puede preparar sin cerdo quitando lo indicado (pregunte antes a cocina).</p>` : '');
+    (srcs.length ? `<div style="font-size:12px; color:var(--text2); line-height:1.45;">De: ${escapeHtml(srcs.join(', '))}</div>` : '');
 }
 function toggleProdCerdo() { prodEditorData.cerdo = !prodEditorData.cerdo; renderProdEditor(); }
-function pregRisksOf(it) { return productions.includes(it) ? (it.preg_risks || []) : [...recipePregSources(it).keys()]; }
-function renderPregBlock(map) {
-  if (!map.size) return `<p style="font-size:14px; color:var(--success, #2e7d32); font-weight:600;">✓ Sin riesgos conocidos en embarazo</p>`;
-  const items = PREG_RISKS.filter(x => map.has(x.id)).map(x => `<div style="font-size:13px; line-height:1.45; margin-bottom:6px;"><span>${x.emoji}</span> <strong>${x.label}</strong>${map.get(x.id).length ? `<br><span style="color:var(--text2); font-size:12px;">De: ${escapeHtml(map.get(x.id).join(', '))}</span>` : ''}</div>`).join('');
-  const soloLleva = [...map.values()].every(src => src.length === 1 && src[0] === '«Y lleva»');
-  return `<p style="font-size:14px; color:var(--danger, #c0392b); font-weight:600; margin-bottom:8px;">No recomendado en embarazo</p>${items}` +
-    (soloLleva ? `<p style="font-size:12px; color:var(--text2); margin-top:4px;">Sin lo marcado en «Y lleva», sin riesgos conocidos.</p>` : '');
-}
 
 function toggleRecipeAllergen(id) {
   const arr = recipeEditorData.allergens || [];
@@ -1011,7 +954,6 @@ function renderRecipeSkeletons(n = 4) {
 // - Busca en nombre, etiquetas, descripción, «Y lleva», producciones e ingredientes.
 // - Cada palabra tiene que aparecer en algún sitio, en cualquier orden.
 // - «sin gluten», «sin lácteos»… quitan los platos con ese alérgeno; «sin cebolla», los que la nombran.
-// - «embarazo» / «embarazada» deja solo lo que no tiene riesgos en embarazo (v214).
 // - «sin cerdo», «halal», «musulmán» quitan lo que lleva cerdo (v226).
 // - Si no sale nada, prueba con erratas pequeñas (una o dos letras).
 const SEARCH_STOP = new Set(['de', 'del', 'con', 'y', 'e', 'la', 'el', 'los', 'las', 'a', 'al', 'en', 'un', 'una', 'para', 'o']);
@@ -1026,9 +968,6 @@ const SEARCH_ALERG_ALIAS = {
 function parseSearchQuery(raw) {
   let q = normalizeText(raw);
   const sin = [], not = [];
-  // v214: «embarazo», «embarazada», «apto embarazo»… dejan solo lo que no tiene riesgos en embarazo
-  let preg = false;
-  q = q.replace(/(^|\s)(aptos?\s+(para\s+)?)?(embarazo|embarazadas?)(?=\s|$)/g, () => { preg = true; return ' '; }).replace(/\s+/g, ' ').trim();
   // v226: «sin cerdo», «halal», «musulmán»… quitan lo que lleva cerdo
   let noPork = false;
   q = q.replace(/(^|\s)(sin\s+cerdo|halal|musulman(es|a|as)?)(?=\s|$)/g, () => { noPork = true; return ' '; }).replace(/\s+/g, ' ').trim();
@@ -1047,7 +986,7 @@ function parseSearchQuery(raw) {
   }
   q = out + ' ' + q;
   const words = q.split(' ').filter(w => w && !SEARCH_STOP.has(w));
-  return { words, sin, not, preg, noPork };
+  return { words, sin, not, noPork };
 }
 function _lev(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
@@ -1087,13 +1026,12 @@ function prodSearchFields(p) {
 }
 // Devuelve null si no hay búsqueda; si no, un Map id → { score, why }
 function searchItems(items, raw, fieldsFn, allergensFn) {
-  const { words, sin, not, preg, noPork } = parseSearchQuery(raw);
-  if (!words.length && !sin.length && !not.length && !preg && !noPork) return null;
+  const { words, sin, not, noPork } = parseSearchQuery(raw);
+  if (!words.length && !sin.length && !not.length && !noPork) return null;
   const run = fuzzy => {
     const out = new Map();
     items.forEach(it => {
       if (sin.length && allergensFn) { const al = allergensFn(it); if (sin.some(a => al.includes(a))) return; }
-      if (preg && pregRisksOf(it).length) return;
       if (noPork && hasPork(it)) return;
       const fields = fieldsFn(it);
       if (not.some(w => fields.some(f => f.text.includes(w)))) return;
@@ -1292,10 +1230,6 @@ function renderRecipeDetail() {
           ? `<p style="font-size:12px; color:var(--text2); margin-top:8px;">Incluye ${extra.length === 1 ? 'un alérgeno marcado' : extra.length + ' alérgenos marcados'} a mano en el plato (no figura${extra.length === 1 ? '' : 'n'} en sus producciones).</p>` : '');
       })()}
     </div>
-    ${(() => { const m = recipePregSources(r); return m.size ? `<div class="card">
-      <div class="section-title"><span class="material-symbols-outlined">pregnant_woman</span> Embarazo</div>
-      ${renderPregBlock(m)}
-    </div>` : ''; })()}
     ${(() => { const s = recipePorkSources(r); return s.length ? `<div class="card">
       <div class="section-title"><span class="material-symbols-outlined">no_meals</span> Cerdo</div>
       ${renderPorkBlock(s)}
@@ -1586,7 +1520,7 @@ const FIELD_LABELS = {
   name: 'Nombre', plating: 'Descripción', extra_text: 'Y lleva', extra_allergens: 'Alérgenos de «Y lleva»',
   tags: 'Etiquetas', price: 'Precio', photo: 'Foto', photo_thumb: 'Foto', no_productions: 'Sin producciones',
   allergens: 'Alérgenos', allergens_excluded: 'Alérgenos excluidos', description: 'Descripción',
-  preg_risks: 'Riesgos en embarazo', extra_preg_risks: 'Riesgos en embarazo de «Y lleva»', lleva_meta: 'Se puede quitar / riesgos por línea', cerdo: 'Cerdo',
+  cerdo: 'Cerdo',
   ingredients: 'Ingredientes', steps: 'Pasos', servings: 'Raciones', category: 'Categoría', weight_ids: 'Pesos de ración'
 };
 const _same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -1632,7 +1566,6 @@ async function mergeBeforeSave(table, origin, mine, kindLabel) {
 
 async function saveRecipe() {
   recipeEditorData.name = (recipeEditorData.name || '').trim();
-  syncLlevaMeta(recipeEditorData); // v219
   if (!recipeEditorData.name) { showToast('El nombre es obligatorio'); return; }
 
   // Desde la v163 el plato no tiene receta propia: sus ingredientes y pasos
@@ -1787,9 +1720,8 @@ async function saveLinkProductions() {
       const { error: delErr } = await sb.from('recipe_productions').delete().in('id', toRemove);
       if (delErr) throw delErr;
     }
-    const prevRem = new Map(recipeProductions.filter(rp => rp.recipe_id === linkingRecipeId).map(rp => [rp.production_id, !!rp.removable]));
     recipeProductions = recipeProductions.filter(rp => rp.recipe_id !== linkingRecipeId);
-    selectedProdIds.forEach((pid, i) => recipeProductions.push({ id: `${linkingRecipeId}_${pid}`, recipe_id: linkingRecipeId, production_id: pid, sort_order: i, removable: prevRem.get(pid) || false }));
+    selectedProdIds.forEach((pid, i) => recipeProductions.push({ id: `${linkingRecipeId}_${pid}`, recipe_id: linkingRecipeId, production_id: pid, sort_order: i }));
     return true;
   }).catch(err => { console.error(err); if (!handleAuthError(err)) showToast('Error al guardar los vínculos'); return false; });
   if (!ok) return;
@@ -2048,10 +1980,6 @@ function renderProdDetail(fromPage) {
       <div class="section-title"><span class="material-symbols-outlined">warning</span> Alérgenos</div>
       ${renderAllergenBadges(p.allergens)}
     </div>
-    ${(p.preg_risks || []).length ? `<div class="card">
-      <div class="section-title"><span class="material-symbols-outlined">pregnant_woman</span> Embarazo</div>
-      ${renderPregBlock(new Map(p.preg_risks.map(id => [id, []])))}
-    </div>` : ''}
     ${p.cerdo ? `<div class="card">
       <div class="section-title"><span class="material-symbols-outlined">no_meals</span> Cerdo</div>
       ${renderPorkBlock([])}
@@ -2136,7 +2064,6 @@ function matchesTagFilter(item, ids) {
 }
 
 function itemHasTag(item, tagId) {
-  if (tagId === TAG_NO_EMB) return isRecipe(item) && pregRisksOf(item).length > 0;
   if (tagId === TAG_CERDO) return isRecipe(item) && hasPork(item);
   const own = item.tags || [];
   if (own.includes(tagId)) return true;
@@ -2217,16 +2144,14 @@ function renderCartaAdmin() {
       </button>
     </div>`;
 }
-// v216 — «No apto embarazo»: etiqueta automática. La app la pone y la quita según los riesgos en embarazo
-// de las producciones y de «Y lleva»; no se marca a mano.
-const TAG_NO_EMB = 'tag-no-apto-embarazo';
-const TAG_CERDO = 'tag-lleva-cerdo'; // v226: automática, como «No apto embarazo»
-const AUTO_TAGS = new Set([TAG_NO_EMB, TAG_CERDO]);
+// v226 — «Lleva cerdo»: etiqueta automática. La app la pone y la quita según las producciones y «Y lleva»; no se marca a mano.
+const TAG_CERDO = 'tag-lleva-cerdo';
+const AUTO_TAGS = new Set([TAG_CERDO]);
 function isRecipe(it) { return recipes.includes(it) || (!!recipeEditorData && it === recipeEditorData); }
 function itemTagIds(it) {
   const own = (it.tags || []).filter(id => !AUTO_TAGS.has(id));
   if (!isRecipe(it)) return own;
-  return [...own, ...(pregRisksOf(it).length ? [TAG_NO_EMB] : []), ...(hasPork(it) ? [TAG_CERDO] : [])];
+  return [...own, ...(hasPork(it) ? [TAG_CERDO] : [])];
 }
 const DIET_STRIPES = { vegetariano: 'veget', vegano: 'vegano' }; // v218: solo quedan estas etiquetas de dieta
 function dietStripeAttr(r) {
@@ -2270,7 +2195,7 @@ function tagChipsHtml(item, size) {
 // Selector de etiquetas, compartido entre el editor de recetas y el de
 // producciones: una fila de chips, tocar una la marca o la desmarca.
 // v208: etiquetas que solo tienen sentido en platos (no se ofrecen en producciones salvo que ya estén puestas)
-const DISH_ONLY_TAGS = new Set(['no apto embarazo', 'lleva cerdo', 'opcion vegana', 'opcion vegetariana', 'fuera de carta', 'room service', 'menu infantil']);
+const DISH_ONLY_TAGS = new Set(['lleva cerdo', 'opcion vegana', 'opcion vegetariana', 'fuera de carta', 'room service', 'menu infantil']);
 function tagsForPage(page, selected) {
   if (page !== 'productions') return tags;
   return tags.filter(t => !DISH_ONLY_TAGS.has(normalizeText(t.name)) || (selected || []).includes(t.id));
@@ -2280,7 +2205,7 @@ function renderTagPicker(selectedIds, toggleFnName) {
     return `<p style="font-size:13px; color:var(--text2);">Aún no has creado ninguna etiqueta. Se crean desde <b>Admin → Etiquetas</b>.</p>`;
   }
   const sel = selectedIds || [];
-  // v216: «No apto embarazo» no se elige a mano (es automática)
+  // v226: «Lleva cerdo» no se elige a mano (es automática)
   const list = (toggleFnName === 'toggleProdEditorTag' ? tagsForPage('productions', sel) : tags).filter(t => !AUTO_TAGS.has(t.id));
   return `<div style="display:flex; flex-wrap:wrap; gap:8px;">
     ${list.map(t => `<button type="button" class="chip ${sel.includes(t.id) ? 'active' : ''}" onclick="${toggleFnName}('${t.id}')">${escapeHtml(t.name)}</button>`).join('')}
@@ -2347,10 +2272,6 @@ function renderProdEditor() {
     <div class="card">
       <div class="section-title" style="margin-bottom:12px;"><span class="material-symbols-outlined">warning</span> Alérgenos</div>
       ${renderAllergenSelector(p.allergens || [], 'toggleProdAllergen')}
-    </div>
-    <div class="card">
-      <div class="section-title" style="margin-bottom:12px;"><span class="material-symbols-outlined">pregnant_woman</span> Riesgos en embarazo</div>
-      ${renderPregSelector(p.preg_risks || [], 'toggleProdPreg')}
     </div>
     <div class="card">
       <div class="section-title" style="margin-bottom:12px;"><span class="material-symbols-outlined">no_meals</span> Cerdo</div>
@@ -4268,7 +4189,6 @@ async function renameTag(id) {
 async function deleteTag(id) {
   const tag = tags.find(t => t.id === id);
   if (!tag) return;
-  if (id === TAG_NO_EMB) { showToast('«No apto embarazo» es automática y no se puede borrar'); return; }
   if (id === TAG_CERDO) { showToast('«Lleva cerdo» es automática y no se puede borrar'); return; }
   const usedByRecipes     = recipes.filter(r => (r.tags || []).includes(id));
   const usedByProductions = productions.filter(p => (p.tags || []).includes(id));
@@ -4667,7 +4587,7 @@ function alergCartaItems(scope) {
 function alergScopeLabel(scope) { return (alergScopeOptions().find(o => o.id === scope) || {}).label || 'Toda la carta'; }
 function fechaLarga(d = new Date()) { return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); }
 const ALERG_PDF_NOTE = 'Si tiene alguna alergia o intolerancia alimentaria, consulte al personal antes de pedir.';
-// v227: solo puntos azules (lo lleva). Sin «se puede quitar», sin leyenda y sin columna Embarazo.
+// v227: solo puntos azules (lo lleva), sin leyenda
 const PORK_PDF_NOTE = 'Cerdo: no es un alérgeno; indica los platos con cerdo o derivados.';
 
 async function buildAlergPDF(scope) {
@@ -4824,11 +4744,11 @@ function onAlergSearch(v) { alergQuery = v || ''; renderAlergList(); }
 function alergOrigen(rid, aid) {
   const r = recipes.find(x => x.id === rid); if (!r) return [];
   const out = recipeProductions.filter(rp => rp.recipe_id === rid)
-    .map(rp => ({ p: productions.find(p => p.id === rp.production_id), rem: rp.removable }))
-    .filter(o => o.p && (o.p.allergens || []).includes(aid)).map(o => o.p.name + (o.rem ? ' (se puede quitar)' : ''));
+    .map(rp => productions.find(p => p.id === rp.production_id))
+    .filter(p => p && (p.allergens || []).includes(aid)).map(p => p.name);
   if ((r.allergens || []).includes(aid)) out.push('Marcado en el plato');
   if ((r.extra_allergens || []).includes(aid)) {
-    const ls = llevaLines(r).filter(x => x.al.includes(aid)).map(x => 'Y lleva: ' + x.text.replace(/\.\s*$/, '') + (x.rem ? ' (se puede quitar)' : ''));
+    const ls = llevaLines(r).filter(x => x.al.includes(aid)).map(x => 'Y lleva: ' + x.text.replace(/\.\s*$/, ''));
     if (ls.length) out.push(...ls); else out.push('Y lleva (no es producción)');
   }
   return out;
@@ -4880,8 +4800,8 @@ function renderAlergList() {
     const chips = all.length
       ? all.map(a => `<span class="alerg-chip" data-r="${escapeAttr(r.id)}" data-a="${a.id}">${a.emoji} ${a.label}</span>`).join('')
       : '<span class="alerg-none">Sin alérgenos</span>';
-    const pk = porkStatus(r);
-    const porkChip = pk ? `<span class="alerg-chip" title="${escapeAttr('Cerdo: ' + recipePorkSources(r).map(x => x.src + (x.rem ? ' (se puede quitar)' : '')).join(', '))}">🐖 Cerdo${pk === 'ev' ? ' (se puede quitar)' : ''}</span>` : '';
+    const pork = recipePorkSources(r);
+    const porkChip = pork.length ? `<span class="alerg-chip" title="${escapeAttr('Cerdo: ' + pork.join(', '))}">🐖 Cerdo</span>` : '';
     return `<div class="alerg-row">
       <div class="alerg-head">
         <div class="alerg-name">${escapeHtml(r.name)}${nLinks ? '' : ' <span class="alerg-sinprod">sin producciones</span>'}</div>
