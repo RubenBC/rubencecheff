@@ -4,6 +4,11 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v227 — Carta de alérgenos solo con puntos azules
+- **Carta de alérgenos (PDF e imprimir):** todo lo que lleva el plato sale con punto azul, aunque se pueda quitar. Desaparecen los aros naranja, la leyenda de colores y los avisos de «se puede quitar».
+- Quitada la columna Embarazo de la carta. En la ficha del plato, la etiqueta «No apto embarazo» y el buscador siguen igual.
+- Se mantiene la columna Cerdo, también solo en azul.
+
 ## v226 — Cerdo
 - Nuevo aviso «Cerdo» (para clientes musulmanes). No es un alérgeno.
 - Se marca en la producción (casilla «Lleva cerdo o derivados») o en «Y lleva» terminando la línea con «(cerdo)», p. ej. «Bacon (cerdo).». El paréntesis no se ve en la ficha.

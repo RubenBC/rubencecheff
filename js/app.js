@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v226';
+const APP_VERSION = 'v227';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -868,40 +868,16 @@ function recipePregSources(r) {
   (r.extra_preg_risks || []).forEach(id => { if (!lines.some(x => x.preg.includes(id))) add(id, '«Y lleva»'); });
   return out;
 }
-// v219: qué se puede quitar. Alérgenos: fijos (azul) o que solo vienen de cosas que se pueden quitar (naranja).
-function recipeAllergenStatus(r) {
-  const fixed = new Set(r.allergens || []), ev = new Set();
-  const excl = r.allergens_excluded || [];
-  recipeProductions.filter(rp => rp.recipe_id === r.id).forEach(rp => {
-    const p = productions.find(x => x.id === rp.production_id); if (!p) return;
-    (p.allergens || []).forEach(a => (rp.removable ? ev : fixed).add(a));
-  });
-  const lines = llevaLines(r), tagged = new Set();
-  lines.forEach(x => x.al.forEach(a => { tagged.add(a); (x.rem ? ev : fixed).add(a); }));
-  (r.extra_allergens || []).forEach(a => { if (!tagged.has(a)) fixed.add(a); }); // marcado sin línea: fijo
-  excl.forEach(a => { fixed.delete(a); ev.delete(a); });
-  fixed.forEach(a => ev.delete(a));
-  return { fixed, ev };
-}
-// Embarazo para la carta: 'apto', 'sin' (apto quitando algo; label «Sin …») o 'no'
-function _quitarCorto(t) {
-  const n = _normAlerg(t);
-  const k = [['grana', 'queso'], ['queso', 'queso'], ['burrata', 'queso'], ['feta', 'queso'], ['mojama', 'mojama'], ['anchoa', 'anchoa'], ['pesto', 'pesto'], ['bacon', 'bacon'], ['huevo', 'huevo'], ['salsa', 'salsa'], ['jamon', 'jamón'], ['atun', 'atún']].find(([w]) => n.includes(w));
-  return k ? k[1] : n.split(/[ ,]/)[0];
-}
-function recipePregStatus(r) {
-  let fixed = false; const ev = [];
+// v227: todos los alérgenos del plato, para la carta (producciones + «Y lleva»), sin distinguir lo que se puede quitar
+function recipeAllAllergens(r) {
+  const out = new Set([...(r.allergens || []), ...(r.extra_allergens || [])]);
   recipeProductions.filter(rp => rp.recipe_id === r.id).forEach(rp => {
     const p = productions.find(x => x.id === rp.production_id);
-    if (p && (p.preg_risks || []).length) { if (rp.removable) ev.push(p.name); else fixed = true; }
+    if (p) (p.allergens || []).forEach(a => out.add(a));
   });
-  const lines = llevaLines(r);
-  lines.forEach(x => { if (x.preg.length) { if (x.rem) ev.push(x.text); else fixed = true; } });
-  if ((r.extra_preg_risks || []).some(id => !lines.some(x => x.preg.includes(id)))) fixed = true;
-  if (fixed) return { k: 'no', label: 'No apto' };
-  if (!ev.length) return { k: 'apto', label: 'Apto' };
-  const w = [...new Set(ev.map(_quitarCorto))];
-  return { k: 'sin', label: 'Sin ' + (w.length > 1 ? w.slice(0, -1).join(', ') + ' ni ' + w[w.length - 1] : w[0]) };
+  llevaLines(r).forEach(x => x.al.forEach(a => out.add(a)));
+  (r.allergens_excluded || []).forEach(a => out.delete(a));
+  return out;
 }
 // Al guardar: quita marcas de líneas que ya no existen y deja extra_preg_risks = suma de los riesgos de las líneas
 function syncLlevaMeta(r) {
@@ -914,7 +890,7 @@ function syncLlevaMeta(r) {
 // v222: «se puede quitar» (recipe_productions.removable y recipes.lleva_meta) ya no se edita en la app:
 // se decide en la nota de Obsidian «Se puede quitar» y se pasa a la base de datos por SQL.
 // v226 — Cerdo (para clientes musulmanes). No es un alérgeno: se marca en la producción (casilla «Lleva cerdo»)
-// o en «Y lleva» terminando la línea con «(cerdo)». El plato lo hereda; si solo viene de algo que se puede quitar, sale en naranja.
+// o en «Y lleva» terminando la línea con «(cerdo)». El plato lo hereda.
 function recipePorkSources(r) {
   const out = [];
   recipeProductions.filter(rp => rp.recipe_id === r.id).forEach(rp => {
@@ -4686,17 +4662,13 @@ function alergCartaItems(scope) {
     .filter(r => !(r.tags || []).includes(TAG_FUERA_CARTA))
     .filter(r => scope === 'all' || (r.tags || []).includes(scope))
     .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base', numeric: true }))
-    .map(r => { const st = recipeAllergenStatus(r); return { name: r.name, al: st.fixed, ev: st.ev, preg: recipePregStatus(r), pork: porkStatus(r) }; });
+    .map(r => ({ name: r.name, al: recipeAllAllergens(r), pork: hasPork(r) }));
 }
 function alergScopeLabel(scope) { return (alergScopeOptions().find(o => o.id === scope) || {}).label || 'Toda la carta'; }
 function fechaLarga(d = new Date()) { return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); }
 const ALERG_PDF_NOTE = 'Si tiene alguna alergia o intolerancia alimentaria, consulte al personal antes de pedir.';
-// v219: leyenda de colores. Azul = lo lleva; aro naranja = se puede preparar sin él (siempre preguntando a cocina);
-// Embarazo: Apto / Sin … (apto quitando eso) / No apto.
-const ALERG_PDF_WARN = 'IMPORTANTE: aunque un alérgeno figure como que se puede quitar, pregunte siempre antes al personal de cocina. Al retirar un ingrediente puede quedar contacto cruzado y no se garantiza que el plato quede libre de ese alérgeno.';
-const ALERG_PDF_WARN_CORTO = 'IMPORTANTE: aunque figure que se puede quitar, pregunte siempre antes a cocina: puede quedar contacto cruzado.';
-const PREG_PDF_NOTE = 'Cerdo: no es un alérgeno; indica los platos con cerdo o derivados. Embarazo: «No apto» = lleva algo que no se recomienda en el embarazo (huevo crudo, queso blando o sin pasteurizar, embutido curado, pescado crudo, ahumado o con mucho mercurio, o alcohol). «Sin …» = apto quitando lo indicado. Carnes y pescados se pueden pedir bien hechos.';
-const PREG_PILL = { apto: { bg: [220, 252, 231], fg: [21, 128, 61], css: 'background:#dcfce7;color:#15803d' }, sin: { bg: [254, 243, 199], fg: [146, 64, 14], css: 'background:#fef3c7;color:#92400e' }, no: { bg: [254, 226, 226], fg: [185, 28, 28], css: 'background:#fee2e2;color:#b91c1c' } };
+// v227: solo puntos azules (lo lleva). Sin «se puede quitar», sin leyenda y sin columna Embarazo.
+const PORK_PDF_NOTE = 'Cerdo: no es un alérgeno; indica los platos con cerdo o derivados.';
 
 async function buildAlergPDF(scope) {
   if (!(await ensureJsPDF())) { showToast('No se pudo cargar el generador de PDF (¿sin conexión?)'); return null; }
@@ -4707,27 +4679,11 @@ async function buildAlergPDF(scope) {
   const W = 297, H = 210, M = 10;
   // v225: más compacta (cabecera y pie más bajos, columna de plato más ancha → menos filas a dos líneas)
   const COLS = [...ALLERGENS, { id: '__cerdo', label: 'Cerdo' }]; // v226: columna Cerdo (no es alérgeno)
-  const nameW = 104, pregW = 22, colW = (W - 2 * M - nameW - pregW) / COLS.length;
-  const headH = 24, rowH = 5.0, TOP = 26.5, FOOT = 19;
-  const PRIMARY = [30, 58, 138], GREY = [110, 110, 120], LINE = [215, 218, 228], ZEBRA = [244, 246, 251], AMBER = [217, 119, 6];
+  const nameW = 118, colW = (W - 2 * M - nameW) / COLS.length;
+  const headH = 24, rowH = 5.0, TOP = 16.5, FOOT = 13;
+  const PRIMARY = [30, 58, 138], GREY = [110, 110, 120], LINE = [215, 218, 228], ZEBRA = [244, 246, 251];
   let y = 0, page = 0;
   const title = 'Carta de alérgenos' + (scope === 'all' ? '' : ' · ' + alergScopeLabel(scope));
-  const pill = (k, t, x, cy, w) => {
-    const c = PREG_PILL[k]; doc.setFillColor(...c.bg); doc.roundedRect(x, cy - 2.3, w, 4.6, 1.2, 1.2, 'F');
-    doc.setTextColor(...c.fg); doc.setFont('helvetica', 'bold'); let fs = 7.4; doc.setFontSize(fs);
-    while (doc.getTextWidth(t) > w - 1.5 && fs > 5) { fs -= 0.2; doc.setFontSize(fs); }
-    doc.text(t, x + w / 2, cy + 1, { align: 'center' });
-  };
-  const legend = top => {
-    doc.setFontSize(8); doc.setFont('helvetica', 'normal'); doc.setTextColor(40, 40, 50); let x = M;
-    doc.setFillColor(...PRIMARY); doc.circle(x + 1.7, top, 1.7, 'F'); doc.text('Lleva el alérgeno', x + 5, top + 1.1); x += 5 + doc.getTextWidth('Lleva el alérgeno') + 7;
-    doc.setDrawColor(...AMBER); doc.setLineWidth(0.6); doc.setFillColor(255, 255, 255); doc.circle(x + 1.7, top, 1.5, 'FD');
-    doc.text('Lo lleva, se puede preparar sin él (pregunte antes a cocina)', x + 5, top + 1.1); x += 5 + doc.getTextWidth('Lo lleva, se puede preparar sin él (pregunte antes a cocina)') + 7;
-    [['apto', 'Apto', 'Apto para embarazadas'], ['sin', 'Sin …', 'Apto quitando lo indicado'], ['no', 'No apto', 'No recomendado en embarazo']].forEach(([k, t, d]) => {
-      pill(k, t, x, top, 14); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(40, 40, 50);
-      doc.text(d, x + 16, top + 1.1); x += 16 + doc.getTextWidth(d) + 5;
-    });
-  };
   const header = () => {
     page++;
     if (page > 1) doc.addPage();
@@ -4735,9 +4691,6 @@ async function buildAlergPDF(scope) {
     doc.text(title, M, 12);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GREY);
     doc.text('Actualizada el ' + fechaLarga(), W - M, 12, { align: 'right' });
-    legend(17.5);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.6); doc.setTextColor(185, 28, 28);
-    doc.text(ALERG_PDF_WARN_CORTO, M, 23.2);
     doc.setFillColor(...PRIMARY); doc.rect(M, TOP, W - 2 * M, headH, 'F');
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
     doc.text('Plato', M + 3, TOP + headH - 4);
@@ -4745,7 +4698,6 @@ async function buildAlergPDF(scope) {
       let fs = 8; doc.setFontSize(fs); while (doc.getTextWidth(a.label) > headH - 4 && fs > 6) { fs -= 0.25; doc.setFontSize(fs); }
       doc.text(a.label, M + nameW + i * colW + colW / 2 + 1.2, TOP + headH - 2.5, { angle: 90 });
     });
-    doc.setFontSize(9); doc.text('Embarazo', M + nameW + COLS.length * colW + pregW / 2, TOP + headH - 4, { align: 'center' });
     y = TOP + headH;
   };
   header();
@@ -4760,11 +4712,8 @@ async function buildAlergPDF(scope) {
     lines.forEach((l, k) => doc.text(l, M + 3, ty + k * 3.3));
     COLS.forEach((a, i) => {
       const cx = M + nameW + i * colW + colW / 2, cy = y + h / 2;
-      const has = a.id === '__cerdo' ? it.pork === 'fixed' : it.al.has(a.id), ev = a.id === '__cerdo' ? it.pork === 'ev' : it.ev.has(a.id);
-      if (has) { doc.setFillColor(...PRIMARY); doc.circle(cx, cy, 1.7, 'F'); }
-      else if (ev) { doc.setDrawColor(...AMBER); doc.setLineWidth(0.6); doc.setFillColor(255, 255, 255); doc.circle(cx, cy, 1.5, 'FD'); }
+      if (a.id === '__cerdo' ? it.pork : it.al.has(a.id)) { doc.setFillColor(...PRIMARY); doc.circle(cx, cy, 1.7, 'F'); }
     });
-    pill(it.preg.k, it.preg.label, M + nameW + COLS.length * colW + 1.5, y + h / 2, pregW - 3);
     doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(M, y + h, W - M, y + h);
     y += h;
   });
@@ -4773,11 +4722,9 @@ async function buildAlergPDF(scope) {
     doc.setPage(p);
     const bottom = p === total ? y : H - FOOT;
     doc.setDrawColor(...LINE); doc.setLineWidth(0.15);
-    for (let i = 0; i <= COLS.length; i++) { const x = M + nameW + i * colW; doc.line(x, TOP + headH, x, bottom); }
+    for (let i = 0; i < COLS.length; i++) { const x = M + nameW + i * colW; doc.line(x, TOP + headH, x, bottom); }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...GREY);
-    doc.text(doc.splitTextToSize(PREG_PDF_NOTE, W - 2 * M).slice(0, 2), M, H - 15.5);
-    doc.setFont('helvetica', 'bold'); doc.setTextColor(185, 28, 28);
-    doc.text(doc.splitTextToSize(ALERG_PDF_WARN, W - 2 * M).slice(0, 2), M, H - 9.5);
+    doc.text(PORK_PDF_NOTE, M, H - 8);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GREY);
     doc.text(ALERG_PDF_NOTE, M, H - 3.5);
     doc.text(`Página ${p} de ${total}`, W - M, H - 3.5, { align: 'right' });
@@ -4814,7 +4761,6 @@ function printAlergCarta() {
   const items = alergCartaItems(scope);
   if (!items.length) { showToast('No hay platos en esa selección'); return; }
   const title = 'Carta de alérgenos' + (scope === 'all' ? '' : ' · ' + alergScopeLabel(scope));
-  const pill = (k, t) => `<span class="pill" style="${PREG_PILL[k].css}">${escapeHtml(t)}</span>`;
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>
   @page { size: A4 landscape; margin: 10mm; }
@@ -4823,32 +4769,23 @@ function printAlergCarta() {
   header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
   h1 { font-size: 20px; color: #1e3a8a; margin: 0; }
   .date { font-size: 11px; color: #6e6e78; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 11px; margin: 4px 0; }
-  .legend span.i { display: inline-flex; align-items: center; gap: 6px; }
-  .warn { font-size: 11px; font-weight: 700; color: #b91c1c; margin: 2px 0 6px; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   thead { display: table-header-group; }
   th { background: #1e3a8a; color: #fff; font-size: 10px; font-weight: 700; padding: 4px 2px; }
   th.al { height: 92px; vertical-align: bottom; }
   th.al span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
   th.dish { width: 30%; text-align: left; padding-left: 8px; vertical-align: bottom; }
-  th.preg { width: 9%; vertical-align: bottom; }
   td { border-bottom: 1px solid #d7dae4; font-size: 11px; padding: 4px 2px; text-align: center; }
   td.dish { text-align: left; padding-left: 8px; }
   tr:nth-child(even) td { background: #f4f6fb; }
   tr { page-break-inside: avoid; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1e3a8a; }
-  .ring { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #d97706; background: #fff; }
-  .pill { display: inline-block; padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 700; white-space: nowrap; }
   footer { margin-top: 8px; font-size: 10.5px; color: #6e6e78; }
-  footer .warn { margin-top: 4px; }
 </style></head><body>
 <header><h1>${escapeHtml(title)}</h1><div class="date">Actualizada el ${escapeHtml(fechaLarga())}</div></header>
-<div class="legend"><span class="i"><span class="dot"></span>Lleva el alérgeno</span><span class="i"><span class="ring"></span>Lo lleva, se puede preparar sin él (pregunte antes a cocina)</span><span class="i">${pill('apto', 'Apto')} Apto para embarazadas</span><span class="i">${pill('sin', 'Sin …')} Apto quitando lo indicado</span><span class="i">${pill('no', 'No apto')} No recomendado en embarazo</span></div>
-<div class="warn">${escapeHtml(ALERG_PDF_WARN)}</div>
-<table><thead><tr><th class="dish">Plato</th>${ALLERGENS.map(a => `<th class="al"><span>${escapeHtml(a.label)}</span></th>`).join('')}<th class="al"><span>Cerdo</span></th><th class="preg">Embarazo</th></tr></thead>
-<tbody>${items.map(it => `<tr><td class="dish">${escapeHtml(it.name)}</td>${ALLERGENS.map(a => `<td>${it.al.has(a.id) ? '<span class="dot"></span>' : it.ev.has(a.id) ? '<span class="ring"></span>' : ''}</td>`).join('')}<td>${it.pork === 'fixed' ? '<span class="dot"></span>' : it.pork === 'ev' ? '<span class="ring"></span>' : ''}</td><td>${pill(it.preg.k, it.preg.label)}</td></tr>`).join('')}</tbody></table>
-<footer>${escapeHtml(PREG_PDF_NOTE)}<div class="warn">${escapeHtml(ALERG_PDF_WARN)}</div>${escapeHtml(ALERG_PDF_NOTE)}</footer>
+<table><thead><tr><th class="dish">Plato</th>${ALLERGENS.map(a => `<th class="al"><span>${escapeHtml(a.label)}</span></th>`).join('')}<th class="al"><span>Cerdo</span></th></tr></thead>
+<tbody>${items.map(it => `<tr><td class="dish">${escapeHtml(it.name)}</td>${ALLERGENS.map(a => `<td>${it.al.has(a.id) ? '<span class="dot"></span>' : ''}</td>`).join('')}<td>${it.pork ? '<span class="dot"></span>' : ''}</td></tr>`).join('')}</tbody></table>
+<footer><div>${escapeHtml(PORK_PDF_NOTE)}</div>${escapeHtml(ALERG_PDF_NOTE)}</footer>
 <script>window.onload = () => setTimeout(() => window.print(), 300);<\/script>
 </body></html>`;
   const w = window.open('', '_blank');
@@ -4875,7 +4812,7 @@ function renderAlergTab() {
         <button class="btn-pill filled" onclick="shareAlergPDF()"><span class="material-symbols-outlined" style="font-size:16px;">share</span> PDF</button>
         <button class="btn-pill ghost" onclick="printAlergCarta()"><span class="material-symbols-outlined" style="font-size:16px;">print</span> Imprimir</button>
       </div>
-      <div class="alerg-print-hint">Tabla de platos con los 14 alérgenos (azul: lo lleva; naranja: se puede preparar sin él) y las columnas Cerdo y Embarazo, siempre con los datos actuales. Para enviarla (WhatsApp, correo…) o imprimirla.</div>
+      <div class="alerg-print-hint">Tabla de platos con los 14 alérgenos (punto azul: lo lleva) y la columna Cerdo, siempre con los datos actuales. Para enviarla (WhatsApp, correo…) o imprimirla.</div>
     </div>
     <p class="alerg-hint">Solo informativo. Toca un alérgeno (o pasa el ratón) para ver de qué producción viene. Se cambian en la producción o en la ficha del plato.</p>
     <div id="alergList"></div>`;
