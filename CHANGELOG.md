@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v233 — Alérgenos: solo imprimir
+- **Utilidades → Alérgenos:** quitada la opción de compartir el PDF. Quedan dos botones: «Imprimir tabla» y «Imprimir por plato».
+- La tabla impresa es más compacta (filas más bajas y columna del plato más ancha).
+
 ## v232 — Alérgenos por plato
 - **Utilidades → Alérgenos:** nuevo botón «Por plato». Crea un PDF con cada plato y, debajo, sus producciones y lo de «Y lleva», cada línea con sus alérgenos (y Cerdo si lo lleva).
 - Está siempre disponible, sea cual sea el ajuste de la carta mejorada o sencilla. Sin «se puede quitar» ni embarazo.
