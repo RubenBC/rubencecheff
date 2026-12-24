@@ -4,6 +4,12 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v229 — Vuelven «se puede quitar» y embarazo
+- Se deshacen la v227 y la v228: todo queda como en la v226.
+- **Ficha del plato y Utilidades → Alérgenos:** vuelve «(se puede quitar)», también en el aviso Cerdo, y la tarjeta Embarazo.
+- **Carta de alérgenos (PDF e imprimir):** vuelven los aros naranja, la leyenda, los avisos y la columna Embarazo.
+- Vuelven los riesgos en embarazo del editor de producciones, la etiqueta automática «No apto embarazo» y la búsqueda «embarazo».
+
 ## v228 — Fuera «se puede quitar» y embarazo
 - **«Se puede quitar»** eliminado de toda la app: ya no sale al tocar un alérgeno ni en el aviso Cerdo.
 - **Embarazo** eliminado de toda la app: tarjeta de la ficha del plato y de la producción, riesgos en el editor de producciones, etiqueta automática «No apto embarazo» y búsqueda «embarazo».
