@@ -4,6 +4,12 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v230 — Carta de alérgenos: mejorada o sencilla
+- **Admin → Sistema → Carta de alérgenos (PDF):** botón para elegir la versión que se crea, comparte o imprime. Vale para todos los dispositivos. Por defecto, desactivado (sencilla).
+- **Mejorada:** aros naranja (se puede quitar), leyenda, avisos y columna Embarazo, como en la v226.
+- **Sencilla:** solo puntos azules y columna Cerdo, como en la v227.
+- Las fichas de los platos no cambian con este botón.
+
 ## v229 — Vuelven «se puede quitar» y embarazo
 - Se deshacen la v227 y la v228: todo queda como en la v226.
 - **Ficha del plato y Utilidades → Alérgenos:** vuelve «(se puede quitar)», también en el aviso Cerdo, y la tarjeta Embarazo.
