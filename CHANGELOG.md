@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v232 — Alérgenos por plato
+- **Utilidades → Alérgenos:** nuevo botón «Por plato». Crea un PDF con cada plato y, debajo, sus producciones y lo de «Y lleva», cada línea con sus alérgenos (y Cerdo si lo lleva).
+- Está siempre disponible, sea cual sea el ajuste de la carta mejorada o sencilla. Sin «se puede quitar» ni embarazo.
+
 ## v231
 - **Imprimir la carta de alérgenos mejorada:** los textos largos de la columna Embarazo («Sin bacon ni huevo») ya no salen cortados.
 

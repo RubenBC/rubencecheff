@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v231';
+const APP_VERSION = 'v232';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -4823,10 +4823,85 @@ async function buildAlergPDF(scope) {
   return { blob: doc.output('blob'), name };
 }
 
-async function shareAlergPDF() {
+// v232 — Alérgenos por plato: cada plato con sus producciones y su «Y lleva», y los alérgenos de cada línea.
+// No depende del ajuste mejorada/sencilla. Sin «se puede quitar» ni embarazo.
+function alergPorPlato(r) {
+  const excl = r.allergens_excluded || [];
+  const labels = ids => ALLERGENS.filter(a => ids.includes(a.id) && !excl.includes(a.id)).map(a => a.label);
+  const rows = recipeProductions.filter(rp => rp.recipe_id === r.id).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+    .map(rp => productions.find(p => p.id === rp.production_id)).filter(Boolean)
+    .map(p => ({ text: p.name, ids: p.allergens || [], pork: !!p.cerdo }));
+  llevaLines(r).forEach(x => rows.push({ text: x.text.replace(/\.\s*$/, ''), ids: x.al, pork: !!x.pork }));
+  // Marcado en el plato sin una línea que lo explique: nunca se pierde un alérgeno
+  const seen = new Set(rows.flatMap(x => x.ids));
+  const rest = [...new Set([...(r.allergens || []), ...(r.extra_allergens || [])])].filter(a => !seen.has(a) && !excl.includes(a));
+  if (rest.length) rows.push({ text: 'Otros ingredientes del plato', ids: rest, pork: false });
+  return rows.map(x => ({ text: x.text, al: labels(x.ids), pork: x.pork }));
+}
+async function buildAlergPlatosPDF(scope) {
+  if (!(await ensureJsPDF())) { showToast('No se pudo cargar el generador de PDF (¿sin conexión?)'); return null; }
+  const items = recipes
+    .filter(r => !(r.tags || []).includes(TAG_FUERA_CARTA))
+    .filter(r => scope === 'all' || (r.tags || []).includes(scope))
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base', numeric: true }));
+  if (!items.length) { showToast('No hay platos en esa selección'); return null; }
+  const { jsPDF } = window.jspdf;
+  const doc = pdfSafeDoc(new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' }));
+  const W = 210, H = 297, M = 12, FOOT = 17, X2 = 112, LH = 4.1;
+  const PRIMARY = [30, 58, 138], GREY = [110, 110, 120], LINE = [215, 218, 228], BAND = [232, 237, 249], TEXT = [30, 30, 40];
+  const title = 'Alérgenos por plato' + (scope === 'all' ? '' : ' · ' + alergScopeLabel(scope));
+  let y = 0;
+  const header = first => {
+    if (!first) doc.addPage();
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(...PRIMARY); doc.text(title, M, 15);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GREY);
+    doc.text('Actualizada el ' + fechaLarga(), W - M, 15, { align: 'right' });
+    y = 21;
+  };
+  header(true);
+  items.forEach(r => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5);
+    const name = doc.splitTextToSize(r.name || '', W - 2 * M - 6);
+    const bandH = name.length * 4.6 + 2.6;
+    const rows = alergPorPlato(r).map(x => {
+      const none = !x.al.length && !x.pork;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+      const left = doc.splitTextToSize(x.text, X2 - M - 7);
+      doc.setFont('helvetica', none ? 'normal' : 'bold');
+      const right = doc.splitTextToSize(none ? 'Sin alérgenos' : [...x.al, ...(x.pork ? ['Cerdo'] : [])].join(', '), W - M - X2 - 3);
+      return { left, right, none, h: Math.max(left.length, right.length) * LH + 1.7 };
+    });
+    if (!rows.length) rows.push({ left: [''], right: ['Sin alérgenos'], none: true, h: LH + 1.7 });
+    const total = bandH + rows.reduce((s, x) => s + x.h, 0);
+    if (y + total > H - FOOT) header(false); // un plato nunca se parte entre dos páginas
+    doc.setFillColor(...BAND); doc.rect(M, y, W - 2 * M, bandH, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...PRIMARY);
+    name.forEach((l, i) => doc.text(l, M + 3, y + 4.7 + i * 4.6));
+    y += bandH;
+    rows.forEach(x => {
+      doc.setFontSize(9.5);
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(...TEXT); x.left.forEach((l, i) => doc.text(l, M + 3, y + 3.9 + i * LH));
+      doc.setFont('helvetica', x.none ? 'normal' : 'bold'); doc.setTextColor(...(x.none ? GREY : PRIMARY)); x.right.forEach((l, i) => doc.text(l, X2, y + 3.9 + i * LH));
+      y += x.h;
+      doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(M, y, W - M, y);
+    });
+    y += 3.6;
+  });
+  const total = doc.getNumberOfPages();
+  for (let p = 1; p <= total; p++) {
+    doc.setPage(p);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GREY);
+    doc.text(PORK_PDF_NOTE, M, H - 11.5);
+    doc.text(ALERG_PDF_NOTE, M, H - 7);
+    doc.text(`Página ${p} de ${total}`, W - M, H - 7, { align: 'right' });
+  }
+  return { blob: doc.output('blob'), name: `Alérgenos por plato${scope === 'all' ? '' : ' ' + alergScopeLabel(scope)} ${todayKey()}.pdf` };
+}
+
+async function shareAlergPDF(build = buildAlergPDF) {
   const scope = (document.getElementById('alergScope') || {}).value || alergScope;
   showToast('Preparando PDF…');
-  const res = await buildAlergPDF(scope);
+  const res = await build(scope);
   if (!res) return;
   const file = new File([res.blob], res.name, { type: 'application/pdf' });
   const download = () => {
@@ -4912,8 +4987,9 @@ function renderAlergTab() {
         </select>
         <button class="btn-pill filled" onclick="shareAlergPDF()"><span class="material-symbols-outlined" style="font-size:16px;">share</span> PDF</button>
         <button class="btn-pill ghost" onclick="printAlergCarta()"><span class="material-symbols-outlined" style="font-size:16px;">print</span> Imprimir</button>
+        <button class="btn-pill ghost" onclick="shareAlergPDF(buildAlergPlatosPDF)"><span class="material-symbols-outlined" style="font-size:16px;">list_alt</span> Por plato</button>
       </div>
-      <div class="alerg-print-hint">Tabla de platos con los 14 alérgenos ${cartaMejorada ? '(azul: lo lleva; naranja: se puede preparar sin él) y las columnas Cerdo y Embarazo' : '(punto azul: lo lleva) y la columna Cerdo'}, siempre con los datos actuales. Para enviarla (WhatsApp, correo…) o imprimirla.</div>
+      <div class="alerg-print-hint">Tabla de platos con los 14 alérgenos ${cartaMejorada ? '(azul: lo lleva; naranja: se puede preparar sin él) y las columnas Cerdo y Embarazo' : '(punto azul: lo lleva) y la columna Cerdo'}, siempre con los datos actuales. Para enviarla (WhatsApp, correo…) o imprimirla. <b>Por plato:</b> PDF con cada plato, sus producciones y lo que lleva, y los alérgenos de cada cosa.</div>
     </div>
     <p class="alerg-hint">Solo informativo. Toca un alérgeno (o pasa el ratón) para ver de qué producción viene. Se cambian en la producción o en la ficha del plato.</p>
     <div id="alergList"></div>`;
