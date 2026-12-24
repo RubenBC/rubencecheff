@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v230';
+const APP_VERSION = 'v231';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -4870,14 +4870,14 @@ function printAlergCarta() {
   th.al { height: 92px; vertical-align: bottom; }
   th.al span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
   th.dish { width: 30%; text-align: left; padding-left: 8px; vertical-align: bottom; }
-  th.preg { width: 9%; vertical-align: bottom; }
+  th.preg { width: 13%; vertical-align: bottom; }
   td { border-bottom: 1px solid #d7dae4; font-size: 11px; padding: 4px 2px; text-align: center; }
   td.dish { text-align: left; padding-left: 8px; }
   tr:nth-child(even) td { background: #f4f6fb; }
   tr { page-break-inside: avoid; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1e3a8a; }
   .ring { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #d97706; background: #fff; }
-  .pill { display: inline-block; padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .pill { display: inline-block; padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 700; }
   footer { margin-top: 8px; font-size: 10.5px; color: #6e6e78; }
   footer .warn { margin-top: 4px; }
 </style></head><body>

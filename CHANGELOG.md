@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v231
+- **Imprimir la carta de alérgenos mejorada:** los textos largos de la columna Embarazo («Sin bacon ni huevo») ya no salen cortados.
+
 ## v230 — Carta de alérgenos: mejorada o sencilla
 - **Admin → Sistema → Carta de alérgenos (PDF):** botón para elegir la versión que se crea, comparte o imprime. Vale para todos los dispositivos. Por defecto, desactivado (sencilla).
 - **Mejorada:** aros naranja (se puede quitar), leyenda, avisos y columna Embarazo, como en la v226.
