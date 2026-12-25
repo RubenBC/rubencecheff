@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v234';
+const APP_VERSION = 'v235';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -315,7 +315,9 @@ async function forceReloadAllDevices() {
 const ADMIN_EMAIL = 'rbcheca@gmail.com';
 // Cuenta compartida del equipo de cocina (se crea en Supabase → Authentication → Users).
 // La app pide su contraseña al abrir; sin sesión no se carga ningún dato.
-const KITCHEN_EMAIL = 'cocina@rubencechef.app';
+// v235: «.invalid» es un dominio reservado que nadie puede registrar, así que nadie puede recibir ahí un
+// correo para recuperar la contraseña. Si hay que cambiarla, se hace desde Supabase.
+const KITCHEN_EMAIL = 'cocina@rubencechef.invalid';
 
 const ALLERGENS = [
   { id: 'gluten',     label: 'Gluten',           emoji: '🌾' },
@@ -2701,7 +2703,8 @@ const KITCHEN_BACKUP_KEY = 'rubencechef-kitchen-session';
 
 function saveKitchenBackup(session) {
   try {
-    if (session && session.user && session.user.email === KITCHEN_EMAIL) {
+    // v235: los dispositivos con la sesión ya abierta pueden tener guardado aún el nombre de cuenta anterior
+    if (session && session.user && session.user.email && session.user.email !== ADMIN_EMAIL) {
       localStorage.setItem(KITCHEN_BACKUP_KEY, JSON.stringify({ access_token: session.access_token, refresh_token: session.refresh_token }));
     }
   } catch (e) {}

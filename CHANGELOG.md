@@ -4,6 +4,9 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v235 — Cuenta de cocina
+- La cuenta de cocina deja de usar un dominio sin registrar. La contraseña es la misma y los dispositivos con la sesión abierta siguen dentro.
+
 ## v234 — Seguridad
 - **Copia completa:** Admin → Sistema → «Guardar copia completa» descarga un .zip con todos los datos, las fotos de los platos y las melodías, para poder recuperarlo todo. El aviso semanal se apaga con esta copia; el recetario en PDF queda solo para leer o imprimir.
 - **Historial de cambios:** Admin → Sistema enseña qué se ha creado, cambiado o borrado en platos, producciones, etiquetas, pesos y salmueras. Se guarda 12 meses y no se puede modificar desde la app.
