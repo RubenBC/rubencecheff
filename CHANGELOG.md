@@ -4,6 +4,15 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v234 — Seguridad
+- **Copia completa:** Admin → Sistema → «Guardar copia completa» descarga un .zip con todos los datos, las fotos de los platos y las melodías, para poder recuperarlo todo. El aviso semanal se apaga con esta copia; el recetario en PDF queda solo para leer o imprimir.
+- **Historial de cambios:** Admin → Sistema enseña qué se ha creado, cambiado o borrado en platos, producciones, etiquetas, pesos y salmueras. Se guarda 12 meses y no se puede modificar desde la app.
+- **Comentarios:** la app y la base de datos solo aceptan datos válidos, con un límite de comentarios seguidos.
+- **Cerrar sesión en este dispositivo** ya no cierra la sesión en los demás.
+- Las librerías externas van dentro de la app y el navegador bloquea scripts de otras webs. Generador de PDF actualizado (jsPDF 4.2.1).
+- Permisos de la base de datos reducidos al mínimo y lista de fotos cerrada al público.
+- La app no se puede mostrar dentro de otra web.
+
 ## v233 — Alérgenos: solo imprimir
 - **Utilidades → Alérgenos:** quitada la opción de compartir el PDF. Quedan dos botones: «Imprimir tabla» y «Imprimir por plato».
 - La tabla impresa es más compacta (filas más bajas y columna del plato más ancha).

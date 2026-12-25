@@ -10,7 +10,7 @@ const sb = createClient(
 // ═══════════════════════════════════════
 //   CONSTANTES
 // ═══════════════════════════════════════
-const APP_VERSION = 'v233';
+const APP_VERSION = 'v234';
 // v168 — imagen genérica para los platos sin foto (está en el repositorio, no en Supabase)
 const NO_PHOTO_IMG = 'img/plato-sin-foto.jpg';
 // ¿index.html pide una versión de app.js distinta de esta? (pasa si en GitHub
@@ -129,8 +129,8 @@ function loadScriptOnce(url) {
   });
   return _scriptLoads[url];
 }
-const JSPDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-const HLS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.15/hls.min.js';
+const JSPDF_URL = 'js/vendor/jspdf-4.2.1.umd.min.js';
+const HLS_URL = 'js/vendor/hls-1.5.15.min.js';
 async function ensureJsPDF() {
   if (!(window.jspdf && window.jspdf.jsPDF)) { try { await loadScriptOnce(JSPDF_URL); } catch (e) {} }
   return !!(window.jspdf && window.jspdf.jsPDF);
@@ -406,6 +406,11 @@ function escapeHtml(s) {
   }[c]));
 }
 const escapeAttr = escapeHtml;
+// v234 — Para meter un identificador dentro de un onclick="f('…')". escapeHtml no basta ahí: el navegador
+// deshace el escapado antes de ejecutar el código. Todo lo que no sea letra, número, _ o - pasa a \\uXXXX.
+function jsStr(v) {
+  return String(v ?? '').replace(/[^A-Za-z0-9_-]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+}
 
 // Enfoca el último elemento que casa con el selector (p. ej. el ingrediente
 // recién añadido en el editor) para poder escribir sin un toque extra.
@@ -752,7 +757,7 @@ function renderSearchDropdown(q, raw) {
   if (matchedRecipes.length > 0) {
     html += `<div class="search-dropdown-section">Platos</div>`;
     html += matchedRecipes.map(r => `
-      <div class="search-dropdown-item" onclick="goToSearchResult('recipe','${r.id}')">
+      <div class="search-dropdown-item" onclick="goToSearchResult('recipe','${jsStr(r.id)}')">
         <span class="material-symbols-outlined" style="font-size:18px; color:var(--primary);">menu_book</span>
         <div class="search-dropdown-info">
           <div class="search-dropdown-name">${escapeHtml(r.name)}</div>
@@ -763,7 +768,7 @@ function renderSearchDropdown(q, raw) {
   if (matchedProds.length > 0) {
     html += `<div class="search-dropdown-section">Producciones</div>`;
     html += matchedProds.map(p => `
-      <div class="search-dropdown-item" onclick="goToSearchResult('production','${p.id}')">
+      <div class="search-dropdown-item" onclick="goToSearchResult('production','${jsStr(p.id)}')">
         <span class="material-symbols-outlined" style="font-size:18px; color:var(--primary);">blender</span>
         <div class="search-dropdown-info">
           <div class="search-dropdown-name">${escapeHtml(p.name)}</div>
@@ -842,7 +847,7 @@ function llevaDisplay(r) { return llevaLines(r).map(x => x.text).join('\n'); }
 
 function renderAllergenSelector(selectedIds, onToggleFn) {
   return `<div class="allergen-selector">${ALLERGENS.map(a => `
-    <div class="allergen-option ${selectedIds.includes(a.id) ? 'selected' : ''}" onclick="${onToggleFn}('${a.id}')">
+    <div class="allergen-option ${selectedIds.includes(a.id) ? 'selected' : ''}" onclick="${onToggleFn}('${jsStr(a.id)}')">
       <span class="allergen-emoji">${a.emoji}</span>
       <span class="allergen-label">${a.label}</span>
     </div>`).join('')}</div>`;
@@ -850,7 +855,7 @@ function renderAllergenSelector(selectedIds, onToggleFn) {
 
 function renderPregSelector(selectedIds, onToggleFn) {
   return `<div class="allergen-selector">${PREG_RISKS.map(a => `
-    <div class="allergen-option ${selectedIds.includes(a.id) ? 'selected' : ''}" onclick="${onToggleFn}('${a.id}')">
+    <div class="allergen-option ${selectedIds.includes(a.id) ? 'selected' : ''}" onclick="${onToggleFn}('${jsStr(a.id)}')">
       <span class="allergen-emoji">${a.emoji}</span>
       <span class="allergen-label">${a.label}</span>
     </div>`).join('')}</div>`;
@@ -1172,7 +1177,7 @@ function renderRecipes() {
   list.innerHTML = filterRow + filtered.map(r => {
     const numProds = recipeProductions.filter(rp => rp.recipe_id === r.id && productions.some(p => p.id === rp.production_id)).length;
     return `
-    <div class="recipe-card"${dietStripeAttr(r)} onclick="showRecipeDetail('${r.id}')">
+    <div class="recipe-card"${dietStripeAttr(r)} onclick="showRecipeDetail('${jsStr(r.id)}')">
       ${(r.tags || []).includes(TAG_FUERA_CARTA) ? '<span class="lazo-negro" title="Fuera de carta"><svg viewBox="0 0 24 24" width="27" height="27" fill="#fff" aria-hidden="true"><path d="M12 2c-2.8 0-5 2.1-5 4.8 0 2 1.1 3.5 2.6 5.2L6.4 20.2c-.2.6.5 1.1 1 .7L12 18l4.6 2.9c.5.4 1.2-.1 1-.7l-3.2-8.2c1.5-1.7 2.6-3.2 2.6-5.2C17 4.1 14.8 2 12 2zm0 2c1.6 0 3 1.1 3 2.8 0 1.2-.8 2.3-2 3.7l-1 1.2-1-1.2C9.8 9.100 9 8 9 6.800 9 5.100 10.400 4 12 4z"/></svg></span>' : ''}
       ${r.photo
         ? `<img class="recipe-card-img" src="${escapeAttr(r.photo_thumb || r.photo)}" alt="${escapeAttr(r.name)}" loading="lazy" decoding="async" onload="this.classList.add('loaded')">`
@@ -1237,17 +1242,17 @@ function renderRecipeDetail() {
   const prodsHtml = linkedProds.length > 0
     ? linkedProds.map((p, idx) => `
         <div class="prod-link-row">
-          <div style="flex:1; display:flex; align-items:center; gap:8px;" onclick="showProdDetail('${p.id}')">
+          <div style="flex:1; display:flex; align-items:center; gap:8px;" onclick="showProdDetail('${jsStr(p.id)}')">
             ${isAdmin ? `<div class="reorder-btns">
-              <button class="reorder-btn" ${idx === 0 ? 'disabled' : ''} onclick="event.stopPropagation(); moveLinkedProd('${r.id}',${idx},-1)"><span class="material-symbols-outlined">keyboard_arrow_up</span></button>
-              <button class="reorder-btn" ${idx === linkedProds.length - 1 ? 'disabled' : ''} onclick="event.stopPropagation(); moveLinkedProd('${r.id}',${idx},1)"><span class="material-symbols-outlined">keyboard_arrow_down</span></button>
+              <button class="reorder-btn" ${idx === 0 ? 'disabled' : ''} onclick="event.stopPropagation(); moveLinkedProd('${jsStr(r.id)}',${idx},-1)"><span class="material-symbols-outlined">keyboard_arrow_up</span></button>
+              <button class="reorder-btn" ${idx === linkedProds.length - 1 ? 'disabled' : ''} onclick="event.stopPropagation(); moveLinkedProd('${jsStr(r.id)}',${idx},1)"><span class="material-symbols-outlined">keyboard_arrow_down</span></button>
             </div>` : ''}
             <div>
               <div class="prod-link-name">${escapeHtml(p.name)}</div>
               <div style="display:flex; gap:4px; flex-wrap:wrap;">${tagChipsHtml(p, 10)}</div>
             </div>
           </div>
-          <span class="material-symbols-outlined" style="color:var(--outline);" onclick="showProdDetail('${p.id}')">chevron_right</span>
+          <span class="material-symbols-outlined" style="color:var(--outline);" onclick="showProdDetail('${jsStr(p.id)}')">chevron_right</span>
         </div>`).join('')
     : r.no_productions
     ? `<p style="font-size:13px; color:var(--text2); margin:0;">Este plato no lleva producciones.</p>`
@@ -1261,10 +1266,10 @@ function renderRecipeDetail() {
     <button class="btn-pill" onclick="openEditRecipe()">
       <span class="material-symbols-outlined" style="font-size:16px;">edit</span> Editar
     </button>
-    <button class="btn-pill" onclick="openLinkModal('${r.id}')">
+    <button class="btn-pill" onclick="openLinkModal('${jsStr(r.id)}')">
       <span class="material-symbols-outlined" style="font-size:16px;">link</span> Vincular
     </button>
-    <button class="btn-pill danger" onclick="deleteRecipe('${r.id}')">
+    <button class="btn-pill danger" onclick="deleteRecipe('${jsStr(r.id)}')">
       <span class="material-symbols-outlined" style="font-size:16px;">delete</span>
     </button>` : '';
 
@@ -1274,7 +1279,7 @@ function renderRecipeDetail() {
         <span class="material-symbols-outlined">arrow_back</span> Volver
       </button>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="btn-pill ghost" onclick="openCommentModal(this.dataset.name,'recipe','${r.id}')" data-name="${escapeHtml(r.name)}">
+        <button class="btn-pill ghost" onclick="openCommentModal(this.dataset.name,'recipe','${jsStr(r.id)}')" data-name="${escapeHtml(r.name)}">
           <span class="material-symbols-outlined" style="font-size:16px;">report</span> Reportar un error
         </button>
         ${adminBtns}
@@ -1756,7 +1761,7 @@ function openLinkModal(recipeId) {
   document.getElementById('linkProductionList').innerHTML = searchBox + (sortedProds.length === 0
     ? '<p style="color:var(--text2); font-size:13px;">No hay producciones creadas aún.</p>'
     : sortedProds.map(p => `
-        <div class="link-prod-row" data-name="${escapeHtml(normalizeText(p.name))}" onclick="toggleProdLink('${p.id}', this)">
+        <div class="link-prod-row" data-name="${escapeHtml(normalizeText(p.name))}" onclick="toggleProdLink('${jsStr(p.id)}', this)">
           <div>
             <div style="font-size:14px; font-weight:600;">${escapeHtml(p.name)}</div>
             <div style="display:flex; gap:4px; flex-wrap:wrap;">${tagChipsHtml(p, 10)}</div>
@@ -1861,7 +1866,7 @@ function openLinkRecipesModal(prodId) {
   document.getElementById('linkProductionList').innerHTML = sortedRecipes.length === 0
     ? '<p style="color:var(--text2); font-size:13px;">No hay platos creados aún.</p>'
     : sortedRecipes.map(r => `
-        <div class="link-prod-row" onclick="toggleRecipeLink('${r.id}', this)">
+        <div class="link-prod-row" onclick="toggleRecipeLink('${jsStr(r.id)}', this)">
           <div>
             <div style="font-size:14px; font-weight:600;">${escapeHtml(r.name)}</div>
             <div style="display:flex; gap:4px; flex-wrap:wrap;">${tagChipsHtml(r, 10)}</div>
@@ -1956,7 +1961,7 @@ function renderProductions() {
   list.innerHTML = filterRow + filtered.map(p => {
     const n = usedIn(p.id), ni = (p.ingredients || []).length;
     return `
-    <div class="prod-row" onclick="showProdDetail('${p.id}')">
+    <div class="prod-row" onclick="showProdDetail('${jsStr(p.id)}')">
       <div class="prod-row-main">
         <h3>${escapeHtml(p.name)}</h3>
         <div class="prod-row-meta">
@@ -2023,10 +2028,10 @@ function renderProdDetail(fromPage) {
     <button class="btn-pill" onclick="openEditProduction()">
       <span class="material-symbols-outlined" style="font-size:16px;">edit</span> Editar
     </button>
-    <button class="btn-pill" onclick="openLinkRecipesModal('${p.id}')">
+    <button class="btn-pill" onclick="openLinkRecipesModal('${jsStr(p.id)}')">
       <span class="material-symbols-outlined" style="font-size:16px;">link</span> Vincular plato
     </button>
-    <button class="btn-pill danger" onclick="deleteProduction('${p.id}')">
+    <button class="btn-pill danger" onclick="deleteProduction('${jsStr(p.id)}')">
       <span class="material-symbols-outlined" style="font-size:16px;">delete</span>
     </button>` : '';
 
@@ -2038,7 +2043,7 @@ function renderProdDetail(fromPage) {
         <span class="material-symbols-outlined">arrow_back</span> Volver
       </button>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="btn-pill ghost" onclick="openCommentModal(this.dataset.name,'production','${p.id}')" data-name="${escapeHtml(p.name)}">
+        <button class="btn-pill ghost" onclick="openCommentModal(this.dataset.name,'production','${jsStr(p.id)}')" data-name="${escapeHtml(p.name)}">
           <span class="material-symbols-outlined" style="font-size:16px;">report</span> Reportar un error
         </button>
         ${adminBtns}
@@ -2090,7 +2095,7 @@ function renderProdDetail(fromPage) {
           .sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', { sensitivity: 'base', numeric: true }));
         return linkedRecipes.length > 0
           ? linkedRecipes.map(r => `
-              <div class="prod-link-row" onclick="goToRecipeFromProd('${r.id}')">
+              <div class="prod-link-row" onclick="goToRecipeFromProd('${jsStr(r.id)}')">
                 <div>
                   <div class="prod-link-name">${escapeHtml(r.name)}</div>
                   <div style="display:flex; gap:4px; flex-wrap:wrap;">${tagChipsHtml(r, 10)}</div>
@@ -2231,7 +2236,11 @@ async function logoutDevice() {
   });
   if (!ok) return;
   _authBusy = true;
-  try { await sb.auth.signOut(); } catch (e) {}
+  // v234 — scope 'local': antes se cerraba la cuenta en TODOS los dispositivos. Si estaba el admin,
+  // se cierra también la sesión de cocina guardada en este dispositivo (no solo se olvida).
+  const wasAdmin = isAdmin;
+  try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+  if (wasAdmin && await restoreKitchenSession()) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} }
   try { localStorage.removeItem(KITCHEN_BACKUP_KEY); } catch (e) {}
   location.reload();
 }
@@ -2296,7 +2305,7 @@ function renderTagFilterRow(page) {
   if (tags.length === 0) return '';
   const active = tagFilter[page];
   return `<div class="chips-row" style="margin-bottom:12px;">
-    ${tagsForPage(page, active).map(t => `<button type="button" class="chip ${active.includes(t.id) ? 'active' : ''}" onclick="setTagFilter('${page}','${t.id}')">${escapeHtml(t.name)}</button>`).join('')}
+    ${tagsForPage(page, active).map(t => `<button type="button" class="chip ${active.includes(t.id) ? 'active' : ''}" onclick="setTagFilter('${page}','${jsStr(t.id)}')">${escapeHtml(t.name)}</button>`).join('')}
   </div>`;
 }
 function setTagFilter(page, id) {
@@ -2334,7 +2343,7 @@ function renderTagPicker(selectedIds, toggleFnName) {
   // v216: «No apto embarazo» no se elige a mano (es automática)
   const list = (toggleFnName === 'toggleProdEditorTag' ? tagsForPage('productions', sel) : tags).filter(t => !AUTO_TAGS.has(t.id));
   return `<div style="display:flex; flex-wrap:wrap; gap:8px;">
-    ${list.map(t => `<button type="button" class="chip ${sel.includes(t.id) ? 'active' : ''}" onclick="${toggleFnName}('${t.id}')">${escapeHtml(t.name)}</button>`).join('')}
+    ${list.map(t => `<button type="button" class="chip ${sel.includes(t.id) ? 'active' : ''}" onclick="${toggleFnName}('${jsStr(t.id)}')">${escapeHtml(t.name)}</button>`).join('')}
   </div>`;
 }
 function toggleProdEditorTag(id) {
@@ -2533,7 +2542,7 @@ async function sendComment() {
   const btn = document.querySelector('#commentModal .btn-action');
   const ok = await runWithLoading(btn, 'Enviando...', async () => {
     const { error } = await sb.from('comments').insert(newComment);
-    if (error) { console.error(error); if (!handleAuthError(error)) showToast('Error al enviar'); return false; }
+    if (error) { console.error(error); if (!handleAuthError(error)) showToast(error.code === 'P0001' ? error.message : 'Error al enviar'); return false; }
     return true;
   });
   if (!ok) return;
@@ -2568,7 +2577,7 @@ async function adminLogout() {
   if (!ok) return;
   await dropAdminSession(); // cierra la de admin y vuelve a la de cocina (o pide la contraseña si no se puede)
   isAdmin = false;
-  lastBackupAt = null; _backupStampLoaded = false; renderBackupBanner();
+  lastBackupAt = null; _backupStampLoaded = false; _historyRows = null; renderBackupBanner();
   comments = []; orderItems = []; rebuildOrderState(); // datos solo de admin: no dejarlos en memoria
   setAdminIndicator(false);
   updateBadges();
@@ -2714,7 +2723,7 @@ async function restoreKitchenSession() {
 async function dropAdminSession() {
   _authBusy = true;
   try {
-    try { await sb.auth.signOut(); } catch (e) {}
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
     const ok = await restoreKitchenSession();
     if (!ok) showAuthGate();
   } finally { _authBusy = false; }
@@ -2923,7 +2932,7 @@ function renderImportantDatesAdmin() {
     .toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
 
   const highRiskBtn = d => `
-        <button class="btn-icon" onclick="toggleHighRisk('${d.id}')" aria-label="${d.high_risk ? 'Quitar alto riesgo' : 'Marcar alto riesgo'}">
+        <button class="btn-icon" onclick="toggleHighRisk('${jsStr(d.id)}')" aria-label="${d.high_risk ? 'Quitar alto riesgo' : 'Marcar alto riesgo'}">
           <span class="material-symbols-outlined" style="font-size:18px; color:${d.high_risk ? 'var(--danger)' : 'var(--outline)'};">warning</span>
         </button>`;
 
@@ -2951,10 +2960,10 @@ function renderImportantDatesAdmin() {
   const pendingHtml = pending.length === 0
     ? `<div class="card" style="text-align:center; padding:20px; color:var(--text2); font-size:13px;">Sin sugerencias pendientes</div>`
     : pending.map(d => row(d, `
-        <button class="btn-pill" onclick="approveImportantDate('${d.id}', this)">
+        <button class="btn-pill" onclick="approveImportantDate('${jsStr(d.id)}', this)">
           <span class="material-symbols-outlined" style="font-size:15px;">check</span> Aprobar
         </button>
-        <button class="btn-icon" onclick="discardImportantDate('${d.id}', this)" aria-label="Descartar sugerencia">
+        <button class="btn-icon" onclick="discardImportantDate('${jsStr(d.id)}', this)" aria-label="Descartar sugerencia">
           <span class="material-symbols-outlined" style="font-size:18px; color:var(--danger);">close</span>
         </button>`)).join('');
 
@@ -2963,7 +2972,7 @@ function renderImportantDatesAdmin() {
       <span class="material-symbols-outlined">event_available</span> Avisos activos
     </div>
     ${active.map(d => row(d, `
-        <button class="btn-icon" onclick="deleteImportantDate('${d.id}')" aria-label="Eliminar aviso">
+        <button class="btn-icon" onclick="deleteImportantDate('${jsStr(d.id)}')" aria-label="Eliminar aviso">
           <span class="material-symbols-outlined" style="font-size:18px; color:var(--danger);">delete</span>
         </button>`)).join('')}`;
 
@@ -3223,12 +3232,12 @@ function renderMelodyAdmin() {
     const isCustom = melodies.some(x => x.id === m.id);
     return `
       <div class="mel-row${isDefault ? ' default' : ''}">
-        <button class="mel-star" onclick="melodySetDefault('${m.id}')" aria-label="Predeterminada" title="Predeterminada">
+        <button class="mel-star" onclick="melodySetDefault('${jsStr(m.id)}')" aria-label="Predeterminada" title="Predeterminada">
           <span class="material-symbols-outlined">${isDefault ? 'star' : 'star_outline'}</span>
         </button>
         <span class="mel-name">${escapeHtml(m.name)}</span>
-        <button class="mel-icon-btn" onclick="melodyPlaySaved('${m.id}', this)" aria-label="Escuchar"><span class="material-symbols-outlined">play_arrow</span></button>
-        ${isCustom ? `<button class="mel-icon-btn danger" onclick="melodyDelete('${m.id}')" aria-label="Borrar"><span class="material-symbols-outlined">delete</span></button>` : ''}
+        <button class="mel-icon-btn" onclick="melodyPlaySaved('${jsStr(m.id)}', this)" aria-label="Escuchar"><span class="material-symbols-outlined">play_arrow</span></button>
+        ${isCustom ? `<button class="mel-icon-btn danger" onclick="melodyDelete('${jsStr(m.id)}')" aria-label="Borrar"><span class="material-symbols-outlined">delete</span></button>` : ''}
       </div>`;
   }).join('');
 
@@ -3414,7 +3423,7 @@ function renderAdminTabs() {
     maint:    recipes.filter(recipeNeedsPhotoOptimize).length + (isBackupDue() ? 1 : 0),
   };
   el.innerHTML = ADMIN_TABS.map(t => `
-    <button class="admin-tab${adminTab === t.key ? ' active' : ''}" role="tab" aria-selected="${adminTab === t.key}" onclick="setAdminTab('${t.key}')">
+    <button class="admin-tab${adminTab === t.key ? ' active' : ''}" role="tab" aria-selected="${adminTab === t.key}" onclick="setAdminTab('${jsStr(t.key)}')">
       <span class="material-symbols-outlined">${t.icon}</span>${t.label}${counts[t.key] ? `<span class="admin-tab-badge">${counts[t.key]}</span>` : ''}
     </button>`).join('');
   const act = el.querySelector('.admin-tab.active');
@@ -3457,7 +3466,7 @@ function renderAdmin() {
   if (adminTab === 'events') { renderImportantDatesAdmin(); return; }
   if (adminTab === 'tags')   { renderTagsAdmin(); return; }
   if (adminTab === 'sound')  { renderRadioAdmin(); renderMelodyAdmin(); return; }
-  if (adminTab === 'maint')  { renderCartaAdmin(); renderBackupAdmin(); renderSesionAdmin(); renderPhotoAdmin(); renderChangelogAdmin(); return; }
+  if (adminTab === 'maint')  { renderCartaAdmin(); renderBackupAdmin(); renderHistoryAdmin(); renderSesionAdmin(); renderPhotoAdmin(); renderChangelogAdmin(); return; }
 
   document.getElementById('pendingTitle').innerHTML =
     `<span class="material-symbols-outlined">inbox</span> Comentarios pendientes
@@ -3476,10 +3485,10 @@ function renderAdmin() {
             <div class="comment-date">${escapeHtml(c.date)}</div>
           </div>
           <div style="display:flex; gap:6px; flex-shrink:0;">
-            <button class="btn-pill" onclick="resolveComment('${c.id}', this)">
+            <button class="btn-pill" onclick="resolveComment('${jsStr(c.id)}', this)">
               <span class="material-symbols-outlined" style="font-size:15px;">check</span> Resolver
             </button>
-            <button class="btn-icon" onclick="deleteComment('${c.id}')" aria-label="Eliminar comentario">
+            <button class="btn-icon" onclick="deleteComment('${jsStr(c.id)}')" aria-label="Eliminar comentario">
               <span class="material-symbols-outlined" style="font-size:18px; color:var(--danger);">delete</span>
             </button>
           </div>
@@ -3490,7 +3499,7 @@ function renderAdmin() {
     ${resolved.map(c => `
       <div class="comment-card" style="opacity:0.7;">
         <div style="flex:1;"><div class="comment-recipe">${escapeHtml(c.section_name)} ✓</div><div class="comment-text" style="font-size:13px;">${escapeHtml(c.text)}</div></div>
-        <button class="btn-icon" onclick="deleteComment('${c.id}')" aria-label="Eliminar comentario">
+        <button class="btn-icon" onclick="deleteComment('${jsStr(c.id)}')" aria-label="Eliminar comentario">
           <span class="material-symbols-outlined" style="font-size:18px; color:var(--danger);">delete</span>
         </button>
       </div>`).join('')}`;
@@ -3529,16 +3538,16 @@ function renderTagsAdmin() {
     <div class="ficha-row">
       <div class="ficha-name">${escapeHtml(t.name)}</div>
       <div style="display:flex; gap:6px;">
-        <button class="btn-icon" onclick="moveTag('${t.id}', -1)" aria-label="Subir ${escapeAttr(t.name)}" title="Subir" ${i === 0 ? 'disabled style="opacity:0.3;"' : ''}>
+        <button class="btn-icon" onclick="moveTag('${jsStr(t.id)}', -1)" aria-label="Subir ${escapeAttr(t.name)}" title="Subir" ${i === 0 ? 'disabled style="opacity:0.3;"' : ''}>
           <span class="material-symbols-outlined" style="font-size:20px;">arrow_upward</span>
         </button>
-        <button class="btn-icon" onclick="moveTag('${t.id}', 1)" aria-label="Bajar ${escapeAttr(t.name)}" title="Bajar" ${i === tags.length - 1 ? 'disabled style="opacity:0.3;"' : ''}>
+        <button class="btn-icon" onclick="moveTag('${jsStr(t.id)}', 1)" aria-label="Bajar ${escapeAttr(t.name)}" title="Bajar" ${i === tags.length - 1 ? 'disabled style="opacity:0.3;"' : ''}>
           <span class="material-symbols-outlined" style="font-size:20px;">arrow_downward</span>
         </button>
-        <button class="btn-icon" onclick="renameTag('${t.id}')" aria-label="Renombrar ${escapeAttr(t.name)}">
+        <button class="btn-icon" onclick="renameTag('${jsStr(t.id)}')" aria-label="Renombrar ${escapeAttr(t.name)}">
           <span class="material-symbols-outlined" style="font-size:18px; color:var(--primary);">edit</span>
         </button>
-        <button class="btn-icon" onclick="deleteTag('${t.id}')" aria-label="Eliminar ${escapeAttr(t.name)}">
+        <button class="btn-icon" onclick="deleteTag('${jsStr(t.id)}')" aria-label="Eliminar ${escapeAttr(t.name)}">
           <span class="material-symbols-outlined" style="font-size:18px; color:var(--danger);">delete</span>
         </button>
       </div>
@@ -3670,21 +3679,28 @@ function renderBackupAdmin() {
     </div>
     <div class="card${isBackupDue() ? ' backup-due' : ''}">
       <div style="font-size:13px; color:var(--text2); margin-bottom:10px;">
-        Un PDF con todos los platos (${recipes.length}) y producciones (${productions.length}): foto, ingredientes, elaboración y alérgenos, con índice. Sirve para imprimir o como copia de seguridad.
+        Un archivo con todos los datos de la app, las fotos de los platos y las melodías. Con él se puede recuperar todo si algo se borra. Guárdalo fuera de este dispositivo (Drive, por ejemplo).
       </div>
       <div style="font-size:13px; margin-bottom:12px;">
         <b>Última copia:</b> ${escapeHtml(whenTxt)}
         ${isBackupDue() ? '<div style="color:var(--danger); font-weight:700; margin-top:4px;">⚠ Pendiente esta semana</div>' : '<div style="color:var(--primary); font-weight:700; margin-top:4px;">✓ Al día esta semana</div>'}
       </div>
+      <button class="btn-pill filled" id="fullBackupBtn" onclick="exportFullBackup()" ${_fullBackupBusy ? 'disabled' : ''}>
+        <span class="material-symbols-outlined" style="font-size:16px;">download</span> Guardar copia completa
+      </button>
+      <div id="fullBackupStatus" style="font-size:12.5px; color:var(--text2); margin-top:8px;">${escapeHtml(_fullBackupMsg)}</div>
+      <div style="font-size:13px; color:var(--text2); margin:16px 0 10px; padding-top:12px; border-top:1px solid var(--outline);">
+        <b>Recetario en PDF</b> con los platos (${recipes.length}) y producciones (${productions.length}), para leer o imprimir. No sirve para recuperar los datos.
+      </div>
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-        <button class="btn-pill filled" id="exportPdfBtn" onclick="exportRecetarioPDF()">
+        <button class="btn-pill" id="exportPdfBtn" onclick="exportRecetarioPDF()">
           <span class="material-symbols-outlined" style="font-size:16px;">picture_as_pdf</span> Generar recetario
         </button>
         <button class="btn-pill" id="exportPdfSaveBtn" onclick="saveRecetarioPDF()" style="${_recetarioPdf ? '' : 'display:none;'}">
           <span class="material-symbols-outlined" style="font-size:16px;">download</span> Guardar / compartir
         </button>
       </div>
-      <div id="exportPdfStatus" style="font-size:12.5px; color:var(--text2); margin-top:8px;">${_recetarioPdf ? '✓ Listo. Pulsa "Guardar / compartir" para completar la copia.' : ''}</div>
+      <div id="exportPdfStatus" style="font-size:12.5px; color:var(--text2); margin-top:8px;">${_recetarioPdf ? '✓ Listo. Pulsa "Guardar / compartir".' : ''}</div>
     </div>`;
   if (_exportingPdf) { const b = document.getElementById('exportPdfBtn'); if (b) b.disabled = true; }
 }
@@ -3914,12 +3930,131 @@ async function saveRecetarioPDF() {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: 'Recetario RubenceChef' });
     } else { download(); showToast('PDF descargado'); }
-    markBackupDone();
   } catch (err) {
     if (err && err.name === 'AbortError') return;
     download(); showToast('PDF descargado');
-    markBackupDone();
   }
+}
+
+// ═══════════════════════════════════════
+//   v234 — COPIA COMPLETA (Admin → Sistema)
+// ═══════════════════════════════════════
+// Un .zip con datos.json (todas las tablas), las fotos en uso y las melodías. Si falla la lectura de una tabla
+// no se crea nada: una copia a medias es peor que ninguna. Cómo se recupera: SEGURIDAD.md.
+const FULL_BACKUP_TABLES = {
+  recipes: 'id', productions: 'id', recipe_productions: 'id', comments: 'id', weights: 'id', brines: 'id', order_items: 'key',
+  important_dates: 'id', app_settings: 'key', radio_stations: 'id', radio_hidden_builtin: 'id', timer_melodies: 'id', tags: 'id',
+};
+let _fullBackupBusy = false, _fullBackupMsg = '';
+function setFullBackupMsg(t) { _fullBackupMsg = t; const el = document.getElementById('fullBackupStatus'); if (el) el.textContent = t; }
+async function fetchWholeTable(table, key) {
+  const rows = [], STEP = 1000;
+  for (let from = 0; ; from += STEP) {
+    const { data, error } = await sb.from(table).select('*').order(key).range(from, from + STEP - 1);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < STEP) return rows;
+  }
+}
+const _crcTable = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = _crcTable[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+// Zip sin comprimir (las fotos ya son JPG). files: [{ name, data: Uint8Array }]
+function buildZip(files) {
+  const enc = new TextEncoder(), parts = [], central = [], d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let offset = 0, centralSize = 0;
+  files.forEach(f => {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const fields = v => { v(20, 2); v(0x0800, 2); v(0, 2); v(time, 2); v(date, 2); v(crc, 4); v(size, 4); v(size, 4); v(name.length, 2); v(0, 2); };
+    const make = (len, fill) => { const b = new DataView(new ArrayBuffer(len)); let o = 0; fill((x, n) => { n === 2 ? b.setUint16(o, x, true) : b.setUint32(o, x, true); o += n; }); return new Uint8Array(b.buffer); };
+    const local = make(30, v => { v(0x04034b50, 4); fields(v); });
+    const cen = make(46, v => { v(0x02014b50, 4); v(20, 2); fields(v); v(0, 2); v(0, 2); v(0, 2); v(0, 4); v(offset, 4); });
+    parts.push(local, name, f.data); central.push(cen, name);
+    offset += 30 + name.length + size; centralSize += 46 + name.length;
+  });
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+async function exportFullBackup() {
+  if (_fullBackupBusy || !isAdmin) return;
+  _fullBackupBusy = true;
+  const btn = document.getElementById('fullBackupBtn'); if (btn) btn.disabled = true;
+  try {
+    setFullBackupMsg('Leyendo los datos…');
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session || !session.user || session.user.email !== ADMIN_EMAIL) throw { code: '42501' }; // con otra sesión faltarían datos sin avisar
+    const tables = {};
+    for (const [t, key] of Object.entries(FULL_BACKUP_TABLES)) tables[t] = await fetchWholeTable(t, key);
+    if (!tables.recipes.length || !tables.productions.length) throw new Error('La base de datos ha devuelto las recetas vacías');
+    const files = [{ name: 'datos.json', data: new TextEncoder().encode(JSON.stringify({ app: 'RubenceChef', version: APP_VERSION, fecha: new Date().toISOString(), tablas: tables }, null, 1)) }];
+    const photos = [...new Set(tables.recipes.flatMap(r => [r.photo, r.photo_thumb]).map(photoPathFromUrl).filter(Boolean))];
+    const items = photos.map(p => ({ bucket: PHOTO_BUCKET, path: p, dir: 'fotos/' })).concat(tables.timer_melodies.filter(m => m.file).map(m => ({ bucket: MEL_BUCKET, path: m.file, dir: 'melodias/' })));
+    const missing = [];
+    for (let i = 0; i < items.length; i++) {
+      setFullBackupMsg(`Descargando fotos y melodías: ${i + 1} de ${items.length}…`);
+      const it = items[i];
+      let blob = null;
+      for (let tries = 0; tries < 2 && !blob; tries++) { try { const r = await sb.storage.from(it.bucket).download(it.path); if (!r.error) blob = r.data; } catch (e) {} }
+      if (blob) files.push({ name: it.dir + it.path, data: new Uint8Array(await blob.arrayBuffer()) });
+      else missing.push(it.path);
+    }
+    const url = URL.createObjectURL(buildZip(files));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'RubenceChef-copia-' + todayKey() + '.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (missing.length) { setFullBackupMsg(`Copia guardada en Descargas, pero faltan ${missing.length} archivos. Repítela con mejor conexión.`); return; }
+    setFullBackupMsg(`✓ Copia completa en Descargas: ${tables.recipes.length} platos, ${tables.productions.length} producciones y ${items.length} archivos.`);
+    markBackupDone();
+  } catch (e) {
+    console.error('Error en la copia completa:', e);
+    setFullBackupMsg('No se ha podido hacer la copia. No se ha guardado nada.');
+    if (!handleAuthError(e)) showToast('Error al hacer la copia');
+  } finally {
+    _fullBackupBusy = false;
+    const b = document.getElementById('fullBackupBtn'); if (b) b.disabled = false;
+  }
+}
+
+// ─── Historial de cambios (Admin → Sistema) ─────────
+// Lo escribe la base de datos sola (tabla change_log); desde la app solo se puede leer.
+let _historyRows = null;
+const HISTORY_TABLES = { recipes: 'Plato', productions: 'Producción', recipe_productions: 'Producción de un plato', tags: 'Etiqueta', weights: 'Peso', brines: 'Salmuera' };
+function historyItemHtml(h) {
+  const row = h.after || h.before || {};
+  const nameOf = (list, id) => (list.find(x => x.id === id) || {}).name || '';
+  const name = h.table_name === 'recipe_productions'
+    ? [nameOf(recipes, row.recipe_id), nameOf(productions, row.production_id)].filter(Boolean).join(' → ')
+    : (row.name || row.product || '');
+  const verb = { INSERT: 'Creado', UPDATE: 'Cambiado', DELETE: 'Borrado' }[h.op] || h.op;
+  const fields = h.op === 'UPDATE' && h.before && h.after
+    ? [...new Set(Object.keys(h.after).filter(k => !_same(h.before[k], h.after[k])).map(k => FIELD_LABELS[k] || k))].join(', ') : '';
+  const who = { admin: 'Administrador', cocina: 'Cocina', sistema: 'Base de datos' }[h.actor] || h.actor;
+  const when = new Date(h.at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return `<div style="padding:8px 0; border-bottom:1px solid var(--outline); font-size:13px;">
+    <b>${escapeHtml(HISTORY_TABLES[h.table_name] || h.table_name)}: ${escapeHtml(name)}</b>
+    <div style="color:var(--text2);">${escapeHtml(verb)}${fields ? ' (' + escapeHtml(fields) + ')' : ''} · ${escapeHtml(who)} · ${escapeHtml(when)}</div></div>`;
+}
+function renderHistoryAdmin() {
+  const box = document.getElementById('historySection');
+  if (!box) return;
+  box.innerHTML = `
+    <div class="section-title"><span class="material-symbols-outlined">history</span> Historial de cambios</div>
+    <div class="card">
+      <div style="font-size:13px; color:var(--text2); margin-bottom:10px;">Qué se ha creado, cambiado o borrado en platos, producciones, etiquetas, pesos y salmueras. Se guarda 12 meses.</div>
+      <button class="btn-pill ghost" onclick="loadHistory(this)"><span class="material-symbols-outlined" style="font-size:16px;">history</span> Ver los últimos cambios</button>
+      ${_historyRows ? `<div style="margin-top:10px;">${_historyRows.map(historyItemHtml).join('') || '<p style="font-size:13px;">Todavía no hay cambios.</p>'}</div>` : ''}
+    </div>`;
+}
+async function loadHistory(btn) {
+  if (btn) btn.disabled = true;
+  const { data, error } = await sb.from('change_log').select('*').order('id', { ascending: false }).limit(50);
+  if (error) { if (btn) btn.disabled = false; if (!handleAuthError(error)) showToast('No se pudo cargar el historial'); return; }
+  _historyRows = data || [];
+  renderHistoryAdmin();
 }
 
 let _optimizingPhotos = false;
@@ -3988,7 +4123,7 @@ function renderRadioAdmin() {
           <div style="font-weight:800;">${escapeHtml(s.name)}</div>
           <div style="font-size:11.5px; color:var(--text2);">${s.flag || ''} ${escapeHtml(s.desc || '')}</div>
         </div>
-        <button class="btn-icon" onclick="radioAdminDeleteBuiltin('${s.id}')" aria-label="Eliminar ${escapeAttr(s.name)}">
+        <button class="btn-icon" onclick="radioAdminDeleteBuiltin('${jsStr(s.id)}')" aria-label="Eliminar ${escapeAttr(s.name)}">
           <span class="material-symbols-outlined" style="font-size:18px; color:var(--danger);">delete</span>
         </button>
       </div>`).join('');
@@ -4003,10 +4138,10 @@ function renderRadioAdmin() {
           <div style="font-size:11px; color:var(--outline); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(s.url)}</div>
         </div>
         <div style="display:flex; gap:6px; flex-shrink:0;">
-          <button class="btn-icon" onclick="radioAdminEdit('${s.id}')" aria-label="Editar ${escapeAttr(s.name)}">
+          <button class="btn-icon" onclick="radioAdminEdit('${jsStr(s.id)}')" aria-label="Editar ${escapeAttr(s.name)}">
             <span class="material-symbols-outlined" style="font-size:18px; color:var(--primary);">edit</span>
           </button>
-          <button class="btn-icon" onclick="radioAdminDelete('${s.id}')" aria-label="Eliminar ${escapeAttr(s.name)}">
+          <button class="btn-icon" onclick="radioAdminDelete('${jsStr(s.id)}')" aria-label="Eliminar ${escapeAttr(s.name)}">
             <span class="material-symbols-outlined" style="font-size:18px; color:var(--danger);">delete</span>
           </button>
         </div>
@@ -4425,10 +4560,10 @@ function renderEventsModalBody() {
         ${d.note ? `<div class="event-banner-note">${escapeHtml(d.note)}</div>` : ''}
       </div>
       ${isAdmin ? `
-      <button class="btn-icon" onclick="toggleHighRisk('${d.id}')" aria-label="${d.high_risk ? 'Quitar alto riesgo' : 'Marcar alto riesgo'}">
+      <button class="btn-icon" onclick="toggleHighRisk('${jsStr(d.id)}')" aria-label="${d.high_risk ? 'Quitar alto riesgo' : 'Marcar alto riesgo'}">
         <span class="material-symbols-outlined" style="font-size:18px; color:${d.high_risk ? 'var(--danger)' : 'var(--outline)'};">warning</span>
       </button>
-      <button class="btn-icon" onclick="deleteImportantDate('${d.id}')" aria-label="Eliminar aviso">
+      <button class="btn-icon" onclick="deleteImportantDate('${jsStr(d.id)}')" aria-label="Eliminar aviso">
         <span class="material-symbols-outlined" style="font-size:18px; color:var(--outline);">delete</span>
       </button>` : ''}
     </div>`).join('');
@@ -5165,7 +5300,7 @@ function openGroupPicker(enc) {
         <button class="modal-close" onclick="closeGroupPicker()">✕</button>
       </div>
       <div>${all.map(g => `
-        <div class="gp-option ${g.id === current ? 'selected' : ''}" onclick="assignIngredientGroup('${enc}','${g.id}')">
+        <div class="gp-option ${g.id === current ? 'selected' : ''}" onclick="assignIngredientGroup('${enc}','${jsStr(g.id)}')">
           <span class="gp-emoji">${g.emoji}</span>
           <span class="gp-label">${g.label}</span>
           ${g.id === current ? '<span class="material-symbols-outlined" style="margin-left:auto; color:var(--primary);">check</span>' : ''}
@@ -5374,10 +5509,10 @@ function renderWeights() {
           <div style="display:flex; align-items:center; gap:8px;">
             <span class="ing-amount">${w.grams} g</span>
             ${isAdmin ? `
-              <button class="btn-icon" onclick="openWeightModal('${w.id}')" aria-label="Editar ${escapeAttr(w.name)}">
+              <button class="btn-icon" onclick="openWeightModal('${jsStr(w.id)}')" aria-label="Editar ${escapeAttr(w.name)}">
                 <span class="material-symbols-outlined" style="font-size:18px; color:var(--primary);">edit</span>
               </button>
-              <button class="btn-icon" onclick="deleteWeight('${w.id}')" aria-label="Eliminar ${escapeAttr(w.name)}">
+              <button class="btn-icon" onclick="deleteWeight('${jsStr(w.id)}')" aria-label="Eliminar ${escapeAttr(w.name)}">
                 <span class="material-symbols-outlined" style="font-size:18px; color:var(--danger);">delete</span>
               </button>` : ''}
           </div>
@@ -5401,10 +5536,10 @@ function renderBrines() {
             <div style="display:flex; align-items:center; gap:8px;">
               <span class="ing-amount">${b.minutes >= 60 ? fmtEs(b.minutes / 60, 2) + ' h' : b.minutes + ' min'}</span>
               ${isAdmin ? `
-                <button class="btn-icon" onclick="openBrineModal('${b.id}')" aria-label="Editar ${escapeAttr(b.product)}">
+                <button class="btn-icon" onclick="openBrineModal('${jsStr(b.id)}')" aria-label="Editar ${escapeAttr(b.product)}">
                   <span class="material-symbols-outlined" style="font-size:18px; color:var(--primary);">edit</span>
                 </button>
-                <button class="btn-icon" onclick="deleteBrine('${b.id}')" aria-label="Eliminar ${escapeAttr(b.product)}">
+                <button class="btn-icon" onclick="deleteBrine('${jsStr(b.id)}')" aria-label="Eliminar ${escapeAttr(b.product)}">
                   <span class="material-symbols-outlined" style="font-size:18px; color:var(--danger);">delete</span>
                 </button>` : ''}
             </div>
