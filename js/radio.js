@@ -119,8 +119,13 @@
       // audio atrasado (o la conexión ya se habría cortado). Mejor reconectar.
       if (Date.now() - pausedAt > LIVE_RESYNC_MS) { const id = current; radioStop(); radioToggle(id); return; }
       status = 'connecting';
+      tries = 0;
+      const st = currentStation();
+      if (!st) { radioStop(); return; }
+      startWatch(st);
       render();
-      a.play().catch(() => { status = 'error'; render(); });
+      const my = connId;
+      a.play().catch(e => { if (!(e && e.name === 'AbortError') && status === 'connecting') retry(st, my); });
     }
   };
 
@@ -151,6 +156,7 @@
     alarmPaused = false;
     const a = audio();
     if (a) { try { a.pause(); } catch (e) {} a.removeAttribute('src'); try { a.load(); } catch (e) {} }
+    connId++; stopWatch();
     stopHls();
     current = null;
     status = 'idle';
@@ -167,42 +173,104 @@
     status = 'connecting';
     renderRadio();
 
-    const a = audio();
     applyVolume(); // por si el <audio> se ha vuelto a crear o venía de una prueba en Admin
-    a.onerror = () => { if (current === id) { status = 'error'; renderRadio(); } };
-    a.onwaiting = () => { if (current === id && status === 'playing') { status = 'connecting'; renderRadio(); } };
-    a.onplaying = () => { if (current === id) { status = 'playing'; renderRadio(); } };
-    // Solo cuenta como pausa si estaba sonando (p. ej. el sistema cortó el audio).
-    // El 'pause' del stop de la emisora anterior llega tarde y no debe marcar "En pausa".
-    a.onpause = () => { if (current === id && status === 'playing') { status = 'paused'; pausedAt = Date.now(); renderRadio(); } };
-
-    if (st.type === 'hls' && !a.canPlayType('application/vnd.apple.mpegurl')) {
-      if (typeof Hls === 'undefined' && typeof loadScriptOnce === 'function' && !window._hlsTried) {
-        // v210: hls.js se descarga la primera vez que hace falta; luego se reintenta esta emisora
-        window._hlsTried = true;
-        loadScriptOnce(HLS_URL).then(() => { if (current === id) { current = null; radioToggle(id); } })
-          .catch(() => { if (current === id) { status = 'error'; renderRadio(); } });
-        return;
-      }
-      if (typeof Hls !== 'undefined' && Hls.isSupported()) {
-        hls = new Hls();
-        hls.on(Hls.Events.ERROR, (evt, data) => {
-          if (data && data.fatal && current === id) { status = 'error'; renderRadio(); }
-        });
-        hls.loadSource(st.url);
-        hls.attachMedia(a);
-        a.play().catch(() => {});
-      } else {
-        status = 'error'; renderRadio(); // navegador sin soporte HLS y sin hls.js disponible
-      }
-    } else {
-      a.src = st.url;
-      a.play().catch(() => { if (current === id) { status = 'error'; renderRadio(); } });
-    }
+    tries = 0;
+    connect(st);
   };
 
+  /* ───────── conexión con vigilancia (v236) ─────────
+     Antes, si el servidor no contestaba, se quedaba en "Conectando…" sin fin.
+     Ahora: si no llegan datos se vuelve a conectar sola, y si tampoco, da error.
+     Si llegan datos (aunque sea despacio) no se corta: reconectar la retrasaría más. */
+  const NO_DATA_MS = 8000;    // sin recibir nada: reconectar
+  const MAX_WAIT_MS = 30000;  // recibe algo pero no llega a sonar: reconectar
+  const SLOW_MS = 5000;       // a partir de aquí se avisa de que va lenta
+  const MAX_TRIES = 2;        // reconexiones automáticas antes de dar error
+  let tries = 0, connId = 0, watchTimer = null, waitStart = 0, lastData = 0, slow = false;
+
+  function stopWatch() { clearInterval(watchTimer); watchTimer = null; slow = false; }
+
+  function startWatch(st) {
+    stopWatch();
+    const my = connId;
+    waitStart = lastData = Date.now();
+    watchTimer = setInterval(() => {
+      if (my !== connId || status !== 'connecting') { stopWatch(); return; }
+      const now = Date.now();
+      if (now - lastData > NO_DATA_MS || now - waitStart > MAX_WAIT_MS) { retry(st, my); return; }
+      if (!slow && now - waitStart > SLOW_MS) { slow = true; renderRadio(); }
+    }, 1000);
+  }
+
+  function fail() { connId++; stopWatch(); stopHls(); status = 'error'; renderRadio(); }
+
+  function retry(st, my) {
+    if (my !== connId || current !== st.id) return; // aviso de una conexión anterior
+    if (tries >= MAX_TRIES) { fail(); return; }
+    tries++;
+    connId++;
+    stopWatch(); stopHls();
+    status = 'connecting';
+    renderRadio();
+    const wait = connId;
+    // Pequeña espera: si el fallo es inmediato, no gastar los intentos de golpe
+    setTimeout(() => { if (wait === connId && current === st.id && status === 'connecting') connect(st); }, 1000);
+  }
+
+  function connect(st) {
+    const my = ++connId;
+    const mine = () => my === connId && current === st.id;
+    const a = audio();
+    a.onerror = () => { if (mine() && !(status === 'paused')) retry(st, my); };
+    a.onprogress = a.onloadedmetadata = () => { if (mine()) lastData = Date.now(); };
+    a.onwaiting = () => { if (mine() && status === 'playing') { status = 'connecting'; startWatch(st); renderRadio(); } };
+    a.onplaying = () => { if (mine()) { tries = 0; stopWatch(); status = 'playing'; renderRadio(); } };
+    // Solo cuenta como pausa si estaba sonando (p. ej. el sistema cortó el audio).
+    // El 'pause' del stop de la emisora anterior llega tarde y no debe marcar "En pausa".
+    a.onpause = () => { if (mine() && status === 'playing') { status = 'paused'; pausedAt = Date.now(); renderRadio(); } };
+    startWatch(st);
+    const play = () => a.play().catch(e => {
+      if (!mine() || status !== 'connecting' || (e && e.name === 'AbortError')) return;
+      if (e && e.name === 'NotAllowedError') fail(); else retry(st, my); // sin permiso no sirve reintentar
+    });
+
+    if (st.type === 'hls' && !a.canPlayType('application/vnd.apple.mpegurl')) {
+      // v210: hls.js se descarga la primera vez que hace falta
+      const lib = typeof Hls !== 'undefined' ? Promise.resolve() : loadScriptOnce(HLS_URL);
+      lib.then(() => {
+        if (!mine() || status !== 'connecting') return;
+        if (!Hls.isSupported()) { fail(); return; }
+        hls = new Hls();
+        hls.on(Hls.Events.FRAG_LOADED, () => { if (mine()) lastData = Date.now(); });
+        hls.on(Hls.Events.ERROR, (evt, data) => { if (data && data.fatal && status !== 'paused') retry(st, my); });
+        hls.loadSource(st.url);
+        hls.attachMedia(a);
+        play();
+      }).catch(() => { if (mine()) retry(st, my); });
+    } else {
+      a.src = st.url;
+      play();
+    }
+  }
+
+  // Al entrar en la pestaña Radio se abre ya la conexión con los servidores
+  // (favoritas primero), para ahorrar ese tiempo al tocar una emisora.
+  let lastWarm = 0;
+  function warmUp(list) {
+    if (Date.now() - lastWarm < 60000) return;
+    lastWarm = Date.now();
+    document.querySelectorAll('link[data-radio-warm]').forEach(l => l.remove());
+    const hosts = new Set();
+    list.slice().sort((x, y) => isFav(y.id) - isFav(x.id)).forEach(s => { try { hosts.add(new URL(s.url).origin); } catch (e) {} });
+    [...hosts].slice(0, 8).forEach(h => {
+      const l = document.createElement('link');
+      l.rel = 'preconnect'; l.href = h; l.dataset.radioWarm = '1';
+      document.head.appendChild(l);
+    });
+  }
+
   function statusText() {
-    if (status === 'connecting') return 'Conectando…';
+    if (status === 'connecting') return tries > 0 ? 'Reconectando…' : slow ? 'Va lenta, sigue conectando…' : 'Conectando…';
     if (status === 'playing') return 'En directo';
     if (status === 'paused' && alarmPaused) return 'En pausa · está sonando una alarma';
     if (status === 'paused') return 'En pausa';
@@ -359,6 +427,7 @@
     if (current && !st) { radioStop(); return; } // la emisora que sonaba se ha borrado
 
     const all = STATIONS_LIST();
+    if (onRadioPage()) warmUp(all);
     const favList = all.filter(x => isFav(x.id));
 
     const card = s => {

@@ -4,6 +4,11 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v236 — Radio: conexión
+- Si una emisora no responde, la app vuelve a conectar sola (hasta 2 veces) en vez de quedarse en «Conectando…» sin fin. Si tampoco, avisa del error. También reconecta si se corta mientras suena.
+- Aviso «Va lenta, sigue conectando…» cuando la emisora tarda más de 5 segundos.
+- Al entrar en la pestaña Radio se prepara la conexión con las emisoras (favoritas primero) para que arranquen antes.
+
 ## v235 — Cuenta de cocina
 - La cuenta de cocina deja de usar un dominio sin registrar. La contraseña es la misma y los dispositivos con la sesión abierta siguen dentro.
 
