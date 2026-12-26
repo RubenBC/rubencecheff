@@ -178,14 +178,13 @@
     connect(st);
   };
 
-  /* ───────── conexión con vigilancia (v236) ─────────
-     Antes, si el servidor no contestaba, se quedaba en "Conectando…" sin fin.
-     Ahora: si no llegan datos se vuelve a conectar sola, y si tampoco, da error.
-     Si llegan datos (aunque sea despacio) no se corta: reconectar la retrasaría más. */
-  const NO_DATA_MS = 8000;    // sin recibir nada: reconectar
-  const MAX_WAIT_MS = 30000;  // recibe algo pero no llega a sonar: reconectar
+  /* ───────── conexión con vigilancia (v236, más paciente en v237) ─────────
+     Cortar una conexión lenta la hace empezar de cero, así que se espera:
+     solo se reconecta si pasa NO_DATA_MS entero sin recibir nada o si el
+     navegador da error. Mientras lleguen datos no se corta nunca. */
+  const NO_DATA_MS = 60000;   // sin recibir nada: reconectar
   const SLOW_MS = 5000;       // a partir de aquí se avisa de que va lenta
-  const MAX_TRIES = 2;        // reconexiones automáticas antes de dar error
+  const RETRY_WAITS = [2000, 5000, 10000, 15000]; // espera antes de cada reconexión; al agotarlas, error
   let tries = 0, connId = 0, watchTimer = null, waitStart = 0, lastData = 0, slow = false;
 
   function stopWatch() { clearInterval(watchTimer); watchTimer = null; slow = false; }
@@ -197,7 +196,7 @@
     watchTimer = setInterval(() => {
       if (my !== connId || status !== 'connecting') { stopWatch(); return; }
       const now = Date.now();
-      if (now - lastData > NO_DATA_MS || now - waitStart > MAX_WAIT_MS) { retry(st, my); return; }
+      if (now - lastData > NO_DATA_MS) { retry(st, my); return; }
       if (!slow && now - waitStart > SLOW_MS) { slow = true; renderRadio(); }
     }, 1000);
   }
@@ -206,15 +205,15 @@
 
   function retry(st, my) {
     if (my !== connId || current !== st.id) return; // aviso de una conexión anterior
-    if (tries >= MAX_TRIES) { fail(); return; }
-    tries++;
+    if (tries >= RETRY_WAITS.length) { fail(); return; }
+    const delay = RETRY_WAITS[tries++];
     connId++;
     stopWatch(); stopHls();
     status = 'connecting';
     renderRadio();
     const wait = connId;
-    // Pequeña espera: si el fallo es inmediato, no gastar los intentos de golpe
-    setTimeout(() => { if (wait === connId && current === st.id && status === 'connecting') connect(st); }, 1000);
+    // Espera creciente: si el fallo es inmediato (corte de wifi), no gastar los intentos de golpe
+    setTimeout(() => { if (wait === connId && current === st.id && status === 'connecting') connect(st); }, delay);
   }
 
   function connect(st) {

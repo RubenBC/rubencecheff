@@ -4,6 +4,10 @@ Todas las versiones notables de la app, de más reciente a más antigua.
 
 ---
 
+## v237 — Radio: más paciencia al conectar
+- La app ya no corta una emisora lenta a los 8 segundos (eso la hacía empezar de cero): espera hasta 1 minuto sin recibir nada y, si van llegando datos, no la corta.
+- Si la conexión falla, reintenta hasta 4 veces, esperando cada vez un poco más (antes 2 veces seguidas).
+
 ## v236 — Radio: conexión
 - Si una emisora no responde, la app vuelve a conectar sola (hasta 2 veces) en vez de quedarse en «Conectando…» sin fin. Si tampoco, avisa del error. También reconecta si se corta mientras suena.
 - Aviso «Va lenta, sigue conectando…» cuando la emisora tarda más de 5 segundos.
